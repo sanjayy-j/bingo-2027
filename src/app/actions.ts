@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { endOfDayInIndia } from "@/lib/dates";
+import type { DraftGoal } from "@/lib/game/card";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 
@@ -64,6 +65,47 @@ export async function setDeadline(_: Result, form: FormData): Promise<Result> {
   if (!deadline) return { error: "Pick a date." };
   const { error } = await change("set_lock_deadline", { p_group: group, p_deadline: deadline });
   revalidatePath(`/g/${group}`);
+  return fail(error);
+}
+
+export async function saveCard(group: string, slots: (DraftGoal | null)[]): Promise<Result> {
+  const goals = slots.flatMap((goal, position) =>
+    goal
+      ? [{ text: goal.text, difficulty: goal.difficulty, target: goal.target, isPrivate: goal.isPrivate, position }]
+      : [],
+  );
+  return fail((await change("save_card", { p_group: group, p_goals: goals })).error);
+}
+
+export async function lockCard(group: string): Promise<Result> {
+  const { error } = await change("lock_card", { p_group: group });
+  if (error) return { error };
+  revalidatePath(`/g/${group}`, "layout");
+  redirect(`/g/${group}/card`);
+}
+
+export async function requestEdit(_: Result, form: FormData): Promise<Result> {
+  const target = String(form.get("target") ?? "").trim();
+  if (target && !/^\d{1,7}$/.test(target)) return { error: "Use a whole number for the target." };
+  const group = String(form.get("group") ?? "");
+  const { error } = await change("request_goal_edit", {
+    p_goal: String(form.get("goal") ?? ""),
+    p_text: String(form.get("text") ?? ""),
+    p_target: target ? Number(target) : null,
+  });
+  if (error) return { error };
+  revalidatePath(`/g/${group}`, "layout");
+  redirect(`/g/${group}/requests`);
+}
+
+export async function answerRequest(_: Result, form: FormData): Promise<Result> {
+  const answer = form.get("answer");
+  const p_request = String(form.get("request") ?? "");
+  const { error } =
+    answer === "cancel"
+      ? await change("cancel_edit", { p_request })
+      : await change("vote_on_edit", { p_request, p_approve: answer === "approve" });
+  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
   return fail(error);
 }
 

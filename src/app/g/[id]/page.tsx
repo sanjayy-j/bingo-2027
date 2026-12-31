@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { setDeadline } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { CopyLink } from "@/components/copy-link";
@@ -10,10 +11,12 @@ import { requireUser } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Group" };
 
 const STATUS = { none: "Not started", draft: "Still a draft", locked: "Locked in" };
+const BUTTON = { none: "Start your card", draft: "Finish your card", locked: "See your card" };
 
 export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
   await requireUser();
   const group = await getGroup((await params).id);
+  const me = group.members.find((m) => m.isMe)!;
 
   return (
     <Shell back={{ href: "/groups", label: "Groups" }}>
@@ -23,6 +26,14 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
           Lock your card by {formatDate(group.lockDeadline)}. The game ends on {formatDate(group.endsAt)}.
         </p>
       </div>
+
+      {group.requestsToAnswer > 0 && (
+        <Link href={`/g/${group.id}/requests`} className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-[#16213a]">
+          {group.requestsToAnswer === 1 ? "1 edit needs" : `${group.requestsToAnswer} edits need`} your answer
+        </Link>
+      )}
+
+      <Link href={`/g/${group.id}/card`} className="btn justify-self-start">{BUTTON[me.cardStatus]}</Link>
 
       <section className="ticket grid gap-3">
         <h2>Players</h2>
@@ -40,6 +51,10 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         </ul>
         {group.members.length < 10 && <CopyLink path={`/join/${group.inviteCode}`} />}
       </section>
+
+      <Link href={`/g/${group.id}/requests`} className="justify-self-start py-2 font-semibold text-accent">
+        Edits to locked cards
+      </Link>
 
       {group.isOwner && (
         <details>
