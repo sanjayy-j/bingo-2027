@@ -1,3 +1,86 @@
 # 2027 Bingo
 
 A year-long bingo game for friends. Each player turns 25 personal goals into a 5x5 card. Whoever completes the most lines by 31 December 2027 wins.
+
+Live site: not deployed yet
+
+<p>
+  <img src="docs/screenshots/card-builder.png" width="240" alt="Card builder with 25 goals and a count for each difficulty">
+  <img src="docs/screenshots/group.png" width="240" alt="Group page listing the players and whether their cards are locked">
+  <img src="docs/screenshots/approve-edit.png" width="240" alt="A request to change a goal on a locked card">
+</p>
+
+## What works now
+
+- Google sign-in, groups of up to 10 players, and invite links
+- A card builder: paste a list, drag or tap to swap, shuffle, and automatic draft saving
+- Locking, which needs 4, 8, 8, 4 and 1 goals of difficulty 1 to 5
+- Edits to a locked card, once every other player approves
+- Up to 2 private goals on each card
+- Light and dark colours
+
+## Still to come
+
+- **Phase 2:** completing goals, lines, the leaderboard and friends' cards
+- **Phase 3:** proof photos, progress counters, challenges, the activity feed and live updates
+- **Phase 4:** animations, the results page and the deployment guide
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  Phone[Player's phone] --> Site[Next.js on Vercel]
+  Site -->|signed-in requests| Functions[Database functions]
+  Functions --> Tables[(PostgreSQL tables)]
+  Phone -->|Google sign-in| Auth[Supabase Auth]
+  Auth --> Site
+```
+
+Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the difficulty counts and the end date. Row Level Security limits what each player can read.
+
+Built with Next.js, TypeScript, Tailwind CSS, Supabase, Vitest and Playwright.
+
+## Try it without an account
+
+You need Node.js 22 or later.
+
+```bash
+npm install
+npm run demo
+```
+
+Open http://localhost:3000 and pick an invented player. The demo runs the real database migrations in memory and forgets everything when it stops.
+
+## Set up the real site
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+3. Create the tables:
+
+   ```bash
+   npx supabase login
+   npx supabase link
+   npx supabase db push
+   ```
+
+4. In Google Cloud, create an OAuth client for a web application. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`.
+5. In Supabase, open Authentication and turn on the Google provider with that client's ID and secret.
+6. In Authentication, URL Configuration, add `http://localhost:3000/auth/callback` to the redirect addresses. Add the same path on your Vercel address after deploying.
+7. Run `npm run dev`.
+
+On Vercel, set the two Supabase values and a random `CRON_SECRET`. A daily request uses it to query the database, because Supabase pauses free projects after a week of low activity.
+
+## Tests
+
+```bash
+npm test                 # game rules and database security
+npx playwright install chromium
+npm run build            # needs the values in .env.local
+npm run test:browser     # two players on a phone-sized screen
+```
+
+The browser tests use the demo server, so build with `NEXT_PUBLIC_SUPABASE_URL=http://localhost:54329` first.
+
+## Privacy
+
+Keep real goals in the `private/` folder, which Git ignores. Never commit names, goals or photos of real players.
