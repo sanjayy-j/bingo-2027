@@ -49,3 +49,9 @@ next-env.d.ts
 # browser tests
 /test-results/
 /playwright-report/
+
+# notes and state that tools create
+/AGENTS.md
+/CLAUDE.md
+/supabase/.temp/
+/supabase/.branches/
