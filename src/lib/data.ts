@@ -1,0 +1,78 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import type { Difficulty } from "./game/card";
+import { createClient } from "./supabase/server";
+
+export type CardStatus = "none" | "draft" | "locked";
+
+export type GroupSummary = { id: string; name: string; memberCount: number; cardStatus: CardStatus };
+
+export type GroupOverview = {
+  id: string;
+  name: string;
+  inviteCode: string;
+  lockDeadline: string;
+  endsAt: string;
+  isOwner: boolean;
+  requestsToAnswer: number;
+  members: { id: string; displayName: string; isMe: boolean; cardStatus: CardStatus }[];
+};
+
+export type SavedGoal = {
+  id: string;
+  text: string;
+  difficulty: Difficulty;
+  position: number;
+  target: number | null;
+  isPrivate: boolean;
+  hasPendingEdit: boolean;
+};
+
+export type MyCard = {
+  groupName: string;
+  lockDeadline: string;
+  endsAt: string;
+  status: CardStatus;
+  goals: SavedGoal[];
+};
+
+export type EditRequest = {
+  id: string;
+  playerName: string;
+  isMine: boolean;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  difficulty: Difficulty;
+  isPrivate: boolean;
+  oldText: string | null;
+  newText: string | null;
+  oldTarget: number | null;
+  newTarget: number | null;
+  approvals: number;
+  needed: number;
+  myVote: boolean | null;
+};
+
+export type InvitePreview = { groupId: string; name: string; memberCount: number; isMember: boolean };
+
+const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+
+async function read<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(name, args);
+  // 42501 means signed out or not in this group. Both look like a missing page.
+  if (error?.code === "42501") notFound();
+  if (error) throw new Error(`Could not load ${name}: ${error.message}`);
+  return data as T;
+}
+
+async function readGroup<T>(name: string, groupId: string): Promise<T> {
+  if (!isId(groupId)) notFound();
+  return read<T>(name, { p_group: groupId });
+}
+
+export const getProfile = () => read<{ id: string; displayName: string }>("my_profile");
+export const getGroups = () => read<GroupSummary[]>("my_groups");
+export const getGroup = (id: string) => readGroup<GroupOverview>("group_overview", id);
+export const getMyCard = (id: string) => readGroup<MyCard>("my_card", id);
+export const getRequests = (id: string) => readGroup<EditRequest[]>("group_requests", id);
+export const getInvite = (code: string) => read<InvitePreview | null>("invite_preview", { p_code: code });
