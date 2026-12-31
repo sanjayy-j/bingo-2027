@@ -86,7 +86,7 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
       <ActionForm key="complete" action={completeGoal} className="grid gap-3">
         {ids}
         <label className="grid gap-1.5 font-medium">
-          Note for your friends (optional)
+          {goal.isPrivate ? "Note only you can see (optional)" : "Note for your friends (optional)"}
           <textarea className="field font-normal" name="note" rows={2} maxLength={MAX_NOTE_LENGTH} />
         </label>
         <button className="btn justify-self-start">Mark as done</button>
