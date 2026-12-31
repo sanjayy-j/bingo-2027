@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <h2>What is stored</h2>
         <ul className="grid list-disc gap-1.5 pl-5">
           <li>From Google when you sign in: your name, your email address and the address of your profile picture.</li>
-          <li>From you: your groups, your goals, edits you ask for and your answers to other players’ edits.</li>
+          <li>From you: your groups, your goals, the notes and dates of goals you finish, edits you ask for and your answers to other players’ edits.</li>
           <li>Cookies that keep you signed in and remember your choice of colours. There are no tracking cookies.</li>
         </ul>
         <p>The site cannot read your Gmail, contacts, files or anything else in your Google account.</p>

@@ -36,6 +36,29 @@ export type MyCard = {
   goals: SavedGoal[];
 };
 
+/** A goal on a locked card. The words are missing if it is a friend's private goal. */
+export type PlayedGoal = {
+  id: string;
+  text: string | null;
+  difficulty: Difficulty;
+  position: number;
+  target: number | null;
+  isPrivate: boolean;
+  completedAt: string | null;
+  note: string | null;
+  hasPendingEdit: boolean;
+};
+
+export type PlayerCard = {
+  groupName: string;
+  playerName: string;
+  isMine: boolean;
+  isOver: boolean;
+  status: CardStatus;
+  goals: PlayedGoal[];
+  lines: { squares: number[]; done: number }[];
+};
+
 export type EditRequest = {
   id: string;
   playerName: string;
@@ -74,5 +97,6 @@ export const getProfile = () => read<{ id: string; displayName: string }>("my_pr
 export const getGroups = () => read<GroupSummary[]>("my_groups");
 export const getGroup = (id: string) => readGroup<GroupOverview>("group_overview", id);
 export const getMyCard = (id: string) => readGroup<MyCard>("my_card", id);
+export const getPlayerCard = (id: string) => readGroup<PlayerCard>("player_card", id);
 export const getRequests = (id: string) => readGroup<EditRequest[]>("group_requests", id);
 export const getInvite = (code: string) => read<InvitePreview | null>("invite_preview", { p_code: code });
