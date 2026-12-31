@@ -1,0 +1,29 @@
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: "47 20 * * 6" # Sunday 02:17 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Backup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Save an encrypted copy
+        run: scripts/backup.sh "bingo-backup-$(date -u +%F).sql.gz.gpg"
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          # The same major version as the database.
+          PG_DUMP: docker run --rm postgres:17-alpine pg_dump
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bingo-backup
+          path: bingo-backup-*.gpg
+          if-no-files-found: error
+          retention-days: 90

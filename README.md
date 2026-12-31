@@ -83,6 +83,22 @@ Open http://localhost:3000 and pick an invented player. The demo runs the real d
 
 On Vercel, set the two Supabase values and a random `CRON_SECRET`. A daily request uses it to query the database, because Supabase pauses free projects after a week of low activity.
 
+## Backups
+
+Supabase's free plan keeps no backups, so a GitHub Actions workflow saves an encrypted copy every Sunday and keeps it for 90 days. Add two repository secrets under Settings, Secrets and variables, Actions:
+
+- `BACKUP_DATABASE_URL`: the session pooler address from Connect in Supabase, with the database password filled in
+- `BACKUP_PASSWORD`: a random password of at least 24 characters. Keep a copy somewhere safe, because the backups cannot be opened without it.
+
+To check it, open Actions, Weekly backup and choose Run workflow. GitHub switches off scheduled workflows after 60 days without a commit and emails you first. The same page turns them on again.
+
+To restore into a new, empty project, create the tables with `npx supabase db push --remote`, download the backup and run:
+
+```bash
+gpg --decrypt bingo-backup-<date>.sql.gz.gpg | gunzip > private/restore.sql
+psql "<database address>" -1 -v ON_ERROR_STOP=1 -c "set session_replication_role = replica" -f private/restore.sql
+```
+
 ## Tests
 
 ```bash
