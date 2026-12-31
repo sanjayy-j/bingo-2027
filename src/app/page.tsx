@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/supabase/server";
 import { SignInButton } from "@/components/sign-in-button";
@@ -20,6 +21,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <p role="alert" className="text-bad">Google sign-in did not finish. Please try again.</p>
         )}
         <SignInButton />
+        <Link href="/privacy" className="justify-self-start py-2 text-soft underline">Privacy</Link>
       </div>
       <div className="ticket mx-auto w-full max-w-sm -rotate-2 px-5" aria-hidden>
         <div className="grid grid-cols-5 gap-1.5">
