@@ -59,6 +59,19 @@ export type PlayerCard = {
   lines: { squares: number[]; done: number }[];
 };
 
+export type Standing = {
+  id: string;
+  displayName: string;
+  isMe: boolean;
+  cardStatus: CardStatus;
+  /** Missing until the card is locked. */
+  place: number | null;
+  lines: number;
+  oneAway: number;
+  goalsDone: number;
+  difficulty: number;
+};
+
 export type EditRequest = {
   id: string;
   playerName: string;
@@ -97,6 +110,11 @@ export const getProfile = () => read<{ id: string; displayName: string }>("my_pr
 export const getGroups = () => read<GroupSummary[]>("my_groups");
 export const getGroup = (id: string) => readGroup<GroupOverview>("group_overview", id);
 export const getMyCard = (id: string) => readGroup<MyCard>("my_card", id);
-export const getPlayerCard = (id: string) => readGroup<PlayerCard>("player_card", id);
+export const getLeaderboard = (id: string) => readGroup<Standing[]>("leaderboard", id);
+/** A locked card, your own unless another player is given. */
+export async function getPlayerCard(id: string, player?: string) {
+  if (!isId(id) || (player !== undefined && !isId(player))) notFound();
+  return read<PlayerCard>("player_card", { p_group: id, p_player: player ?? null });
+}
 export const getRequests = (id: string) => readGroup<EditRequest[]>("group_requests", id);
 export const getInvite = (code: string) => read<InvitePreview | null>("invite_preview", { p_code: code });
