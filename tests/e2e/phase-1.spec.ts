@@ -1,17 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { sampleList } from "../support/sample-goals.mjs";
-
-async function signIn(browser: Browser, name: string, path = "/"): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  await page.goto(path);
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.getByRole("link", { name: `Play as ${name}` }).click();
-  return page;
-}
-
-const shot = async (page: Page, name: string) => {
-  if (process.env.SCREENSHOTS) await page.screenshot({ path: `docs/screenshots/${name}.png` });
-};
+import { signIn, shot } from "./helpers";
 
 test("two players make a group, lock a card and approve an edit", async ({ browser }) => {
   const asha = await signIn(browser, "Asha");
