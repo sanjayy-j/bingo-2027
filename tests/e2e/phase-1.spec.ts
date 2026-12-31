@@ -27,31 +27,44 @@ test("two players make a group, lock a card and approve an edit", async ({ brows
   await asha.getByRole("button", { name: "Paste a list" }).click();
   await asha.getByLabel("Your goals").fill(sampleList.split("\n").slice(0, 24).join("\n"));
   await asha.getByRole("button", { name: "Add 24 goals" }).click();
-  await expect(asha.getByText("Add 1 more goal of difficulty 2")).toBeVisible();
-  await asha.getByRole("button", { name: "Row 5, column 5: empty" }).click();
-  await asha.getByLabel("Goal", { exact: true }).fill("Host a board game night");
+  await expect(asha.getByText("Add 1 more goal of difficulty 3")).toBeVisible();
+  await asha.getByRole("button", { name: "Row 5, column 5: empty, difficulty 3" }).click();
+  await asha.getByLabel("Goal", { exact: true }).fill("Learn to cook a full family meal");
   await asha.getByRole("button", { name: "Add goal" }).click();
 
-  // Swap by tapping, then by dragging.
+  // Swap by tapping, then by dragging. Squares of another difficulty refuse.
   await asha.getByRole("button", { name: "Arrange" }).click();
   await asha.getByRole("button", { name: /^Row 1, column 1/ }).click();
   await asha.getByRole("button", { name: /^Row 5, column 5/ }).click();
-  await expect(asha.getByRole("button", { name: /^Row 1, column 1: Host a board/ })).toBeVisible();
+  await expect(asha.getByRole("button", { name: /^Row 1, column 1: Learn to cook a full/ })).toBeVisible();
+  await asha.getByRole("button", { name: /^Row 1, column 1/ }).click();
+  await asha.getByRole("button", { name: /^Row 1, column 2/ }).click();
+  await expect(asha.getByRole("button", { name: /^Row 1, column 2: Finish a half marathon/ })).toBeVisible();
+  await asha.getByRole("button", { name: /^Row 1, column 2/ }).click();
   const from = (await asha.getByRole("button", { name: /^Row 1, column 2/ }).boundingBox())!;
-  const to = (await asha.getByRole("button", { name: /^Row 2, column 3/ }).boundingBox())!;
+  const to = (await asha.getByRole("button", { name: /^Row 2, column 5/ }).boundingBox())!;
   await asha.mouse.move(from.x + 30, from.y + 30);
   await asha.mouse.down();
   await asha.mouse.move(to.x + 30, to.y + 30, { steps: 8 });
   await asha.mouse.up();
-  await expect(asha.getByRole("button", { name: /^Row 2, column 3: Bake a loaf/ })).toBeVisible();
+  await expect(asha.getByRole("button", { name: /^Row 2, column 5: Finish a half marathon/ })).toBeVisible();
   await asha.getByRole("button", { name: "Done arranging" }).click();
 
   // The draft survives a reload, and the grid fits a narrow phone.
   await expect(asha.getByText("Draft saved")).toBeVisible();
   await asha.reload();
-  await expect(asha.getByRole("button", { name: /^Row 2, column 3: Bake a loaf/ })).toBeVisible();
+  await expect(asha.getByRole("button", { name: /^Row 2, column 5: Finish a half marathon/ })).toBeVisible();
   expect(await asha.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await shot(asha, "card-builder");
+
+  // Clearing empties the card, and pasting fills it again.
+  await asha.getByRole("button", { name: "Clear card" }).click();
+  await asha.getByRole("dialog").getByRole("button", { name: "Clear card" }).click();
+  await expect(asha.getByRole("button", { name: /empty/ })).toHaveCount(25);
+  await asha.getByRole("button", { name: "Paste a list" }).click();
+  await asha.getByLabel("Your goals").fill(sampleList);
+  await asha.getByRole("button", { name: "Add 25 goals" }).click();
+  await expect(asha.getByText("Draft saved")).toBeVisible();
 
   await asha.getByRole("button", { name: "Lock card" }).click();
   await asha.getByRole("dialog").getByRole("button", { name: "Lock card" }).click();

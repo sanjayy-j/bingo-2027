@@ -1,19 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import type { DraftGoal } from "@/lib/game/card";
+import { type DraftGoal, placeGoals, type Slots } from "@/lib/game/card";
 import { parseGoals } from "@/lib/game/parse-goals";
 import { Sheet } from "./sheet";
 
-type Props = { room: number; onAdd: (goals: DraftGoal[]) => void; onClose: () => void };
+type Props = { slots: Slots; onAdd: (goals: DraftGoal[]) => void; onClose: () => void };
 
-export function PasteSheet({ room, onAdd, onClose }: Props) {
+export function PasteSheet({ slots, onAdd, onClose }: Props) {
   const [text, setText] = useState("");
-  const { goals, problems } = parseGoals(text);
-  const tooMany = goals.length > room;
+  const parsed = parseGoals(text);
+  const { leftOver } = placeGoals(slots, parsed.goals);
+  const problems = [
+    ...parsed.problems,
+    ...leftOver.map((g) => ({ line: g.text, reason: `there is no empty square of difficulty ${g.difficulty}` })),
+  ];
+  const goals = parsed.goals.filter((g) => !leftOver.includes(g));
   return (
     <Sheet title="Paste a list" onClose={onClose}>
-      <p className="text-soft">Put one goal on each line, with its difficulty in brackets. They fill the empty squares in order.</p>
+      <p className="text-soft">Put one goal on each line, with its difficulty in brackets. Each goal goes to an empty square of the same difficulty.</p>
       <label className="grid gap-1.5 font-medium">
         Your goals
         <textarea className="field font-normal" rows={9} value={text} onChange={(e) => setText(e.target.value)}
@@ -28,8 +33,7 @@ export function PasteSheet({ room, onAdd, onClose }: Props) {
           </ul>
         </div>
       )}
-      {tooMany && <p role="alert" className="text-bad">You pasted {goals.length} goals, but only {room} squares are empty.</p>}
-      <button type="button" className="btn justify-self-start" disabled={goals.length === 0 || tooMany} onClick={() => onAdd(goals)}>
+      <button type="button" className="btn justify-self-start" disabled={goals.length === 0} onClick={() => onAdd(goals)}>
         Add {goals.length} {goals.length === 1 ? "goal" : "goals"}
       </button>
     </Sheet>

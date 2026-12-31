@@ -4,7 +4,7 @@ import { CardBuilder } from "@/components/card-builder";
 import { Shell } from "@/components/shell";
 import { getMyCard } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
-import { GRID_SIZE } from "@/lib/game/card";
+import { fitToLayout } from "@/lib/game/card";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Build your card" };
@@ -14,11 +14,14 @@ export default async function EditCardPage({ params }: PageProps<"/g/[id]/card/e
   const { id } = await params;
   const card = await getMyCard(id);
   if (card.status === "locked") redirect(`/g/${id}/card`);
-  const slots = Array.from({ length: GRID_SIZE }, (_, i) => card.goals.find((g) => g.position === i) ?? null);
+  const { slots, leftOver } = fitToLayout(card.goals);
   return (
     <Shell back={{ href: `/g/${id}`, label: card.groupName }}>
-      <h1>Build your card</h1>
-      <CardBuilder groupId={id} saved={slots} deadline={formatDate(card.lockDeadline)} />
+      <div className="grid gap-2">
+        <h1>Build your card</h1>
+        <p className="text-soft">Everyone gets the same layout. You choose the goals.</p>
+      </div>
+      <CardBuilder groupId={id} saved={slots} leftOver={leftOver} deadline={formatDate(card.lockDeadline)} />
     </Shell>
   );
 }

@@ -13,8 +13,9 @@ Live site: not deployed yet
 ## What works now
 
 - Google sign-in, groups of up to 10 players, and invite links
-- A card builder: paste a list, drag or tap to swap, shuffle, and automatic draft saving
-- Locking, which needs 4, 8, 8, 4 and 1 goals of difficulty 1 to 5
+- One fixed layout for everyone, so each line has exactly one hard goal, two 3s, one 2 and one 1
+- A card builder: paste a list, swap goals of the same difficulty, shuffle, and automatic draft saving
+- Locking, once all 25 squares are filled
 - Edits to a locked card, once every other player approves
 - Up to 2 private goals on each card
 - Light and dark colours
@@ -24,6 +25,18 @@ Live site: not deployed yet
 - **Phase 2:** completing goals, lines, the leaderboard and friends' cards
 - **Phase 3:** proof photos, progress counters, challenges, the activity feed and live updates
 - **Phase 4:** animations, the results page and the deployment guide
+
+## The layout
+
+| | | | | |
+|---|---|---|---|---|
+| 3 | 4 | 3 | 2 | 1 |
+| 3 | 2 | 1 | 3 | 4 |
+| 1 | 3 | 5 | 3 | 2 |
+| 4 | 3 | 2 | 1 | 3 |
+| 2 | 1 | 3 | 4 | 3 |
+
+Rows, columns and diagonals each add up to 13, or 14 through the centre. Nobody can finish a line without a 4 or the 5.
 
 ## How it fits together
 
@@ -36,7 +49,7 @@ flowchart LR
   Auth --> Site
 ```
 
-Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the difficulty counts and the end date. Row Level Security limits what each player can read.
+Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Row Level Security limits what each player can read.
 
 Built with Next.js, TypeScript, Tailwind CSS, Supabase, Vitest and Playwright.
 
