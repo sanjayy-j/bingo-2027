@@ -1,0 +1,86 @@
+// A small local stand-in for Supabase, for the demo and browser tests only.
+// It runs the real migrations, but sign-in is just a choice of invented players.
+import { createHmac, randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import { createDatabase } from "./database.mjs";
+
+const PLAYERS = [
+  ["00000000-0000-4000-8000-000000000001", "Asha"],
+  ["00000000-0000-4000-8000-000000000002", "Ben"],
+  ["00000000-0000-4000-8000-000000000003", "Chen"],
+];
+
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+export async function startFakeSupabase(port) {
+  const secret = randomUUID();
+  const codes = new Map();
+  const db = await createDatabase();
+  for (const [id, name] of PLAYERS) await db.addUser(id, name);
+  // Keeps the demo playable whatever today's date is.
+  await db.raw.exec(`
+    alter table public.groups alter column lock_deadline set default now() + interval '7 days';
+    alter table public.groups alter column ends_at set default now() + interval '300 days';`);
+
+  const sign = (body) => createHmac("sha256", secret).update(body).digest("base64url");
+  const userOf = (id) => ({ id, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: new Date(0).toISOString() });
+
+  function session(id) {
+    const exp = Math.floor(Date.now() / 1000) + 86_400;
+    const body = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: id, aud: "authenticated", role: "authenticated", exp })}`;
+    return { access_token: `${body}.${sign(body)}`, token_type: "bearer", expires_in: 86_400, expires_at: exp, refresh_token: id, user: userOf(id) };
+  }
+
+  function playerFrom(request) {
+    const token = request.headers.authorization?.replace("Bearer ", "") ?? "";
+    const [head, body, signature] = token.split(".");
+    if (!signature || sign(`${head}.${body}`) !== signature) return null;
+    return JSON.parse(Buffer.from(body, "base64url")).sub;
+  }
+
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url, `http://localhost:${port}`);
+    const json = (status, value) => {
+      response.writeHead(status, { "content-type": "application/json" });
+      response.end(JSON.stringify(value ?? null));
+    };
+    let raw = "";
+    for await (const chunk of request) raw += chunk;
+    const body = raw ? JSON.parse(raw) : {};
+
+    if (url.pathname === "/auth/v1/authorize") {
+      const back = new URL(url.searchParams.get("redirect_to"));
+      if (!["localhost", "127.0.0.1"].includes(back.hostname)) return json(400, { message: "Local addresses only" });
+      const links = PLAYERS.map(([id, name]) => {
+        const code = randomUUID();
+        codes.set(code, id);
+        return `<p><a href="${back.origin}/auth/callback?code=${code}">Play as ${name}</a></p>`;
+      });
+      response.writeHead(200, { "content-type": "text/html" });
+      return response.end(`<!doctype html><title>Demo sign-in</title><h1>Demo sign-in</h1>${links.join("")}`);
+    }
+    if (url.pathname === "/auth/v1/token") {
+      const id = url.searchParams.get("grant_type") === "pkce" ? codes.get(body.auth_code) : body.refresh_token;
+      codes.delete(body.auth_code);
+      return id ? json(200, session(id)) : json(400, { error_code: "bad_code", msg: "Unknown code" });
+    }
+    if (url.pathname === "/auth/v1/user") {
+      const id = playerFrom(request);
+      return id ? json(200, userOf(id)) : json(401, { error_code: "bad_jwt", msg: "Sign in again" });
+    }
+    if (url.pathname === "/auth/v1/logout") return response.writeHead(204).end();
+
+    const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
+    if (!rpc) return json(404, { message: "Not part of the demo" });
+    try {
+      const args = Object.fromEntries(
+        Object.entries(body).map(([k, v]) => [k, v && typeof v === "object" ? JSON.stringify(v) : v]),
+      );
+      return json(200, await db.call(playerFrom(request), rpc[1], args));
+    } catch (error) {
+      return json(400, { code: error.code, message: error.message });
+    }
+  });
+  await new Promise((resolve) => server.listen(port, resolve));
+  return server;
+}
