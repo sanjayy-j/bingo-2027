@@ -149,3 +149,65 @@ describe("a friend's card", () => {
     await expect(cardOf(ASHA, OUTSIDER)).rejects.toThrow("not in your group");
   });
 });
+
+describe("the leaderboard", () => {
+  type Row = { displayName: string; place: number | null; lines: number; difficulty: number; goalsDone: number; oneAway: number };
+  const board = (viewer = ASHA): Promise<Row[]> => db.call(viewer, "leaderboard", { p_group: group });
+  const places = async () => (await board()).map((r) => [r.displayName, r.place]);
+  /** Marks squares as done at a chosen minute, so tests can decide who was first. */
+  const doneAt = (player: string, squares: number[], minute: number) =>
+    db.raw.query(
+      `update public.goals set completed_at = '2027-03-01'::timestamptz + make_interval(mins => $3)
+       from public.cards c where c.id = card_id and c.user_id = $1 and position = any ($2)`,
+      [player, squares, minute],
+    );
+  const ROW_1 = [0, 1, 2, 3, 4];
+  const ROW_2 = [5, 6, 7, 8, 9];
+
+  beforeEach(async () => {
+    await saveAndLock(BEN);
+  });
+
+  it("adds up lines, goals, points and lines that are one goal away", async () => {
+    await doneAt(ASHA, [...ROW_1, 5, 10, 15], 1);
+    expect((await board())[0]).toMatchObject({ displayName: "Asha", place: 1, lines: 1, goalsDone: 8, difficulty: 21, oneAway: 1 });
+  });
+
+  it("ranks lines above points", async () => {
+    await doneAt(ASHA, [1, 9, 12, 15, 23, 0, 2], 1);
+    await doneAt(BEN, ROW_1, 2);
+    expect(await places()).toEqual([["Ben", 1], ["Asha", 2], ["Chen", null]]);
+  });
+
+  it("then ranks by points", async () => {
+    await doneAt(ASHA, ROW_1, 1);
+    await doneAt(BEN, [...ROW_1, 12], 2);
+    expect(await places()).toEqual([["Ben", 1], ["Asha", 2], ["Chen", null]]);
+  });
+
+  it("then ranks by who reached their number of lines first, whatever they did later", async () => {
+    // Both end with the same goals. Asha finished the line first but the spare goal last.
+    await doneAt(ASHA, ROW_1, 1);
+    await doneAt(BEN, [...ROW_1, 5], 5);
+    await doneAt(ASHA, [5], 9);
+    expect(await places()).toEqual([["Asha", 1], ["Ben", 2], ["Chen", null]]);
+    // With a second line each, only the time of the second line matters.
+    await doneAt(BEN, ROW_2, 20);
+    await doneAt(ASHA, ROW_2, 30);
+    expect(await places()).toEqual([["Ben", 1], ["Asha", 2], ["Chen", null]]);
+  });
+
+  it("lets equal players share a place, and drops a player who undoes a goal", async () => {
+    expect(await places()).toEqual([["Asha", 1], ["Ben", 1], ["Chen", null]]);
+    await doneAt(ASHA, ROW_1, 1);
+    await doneAt(BEN, ROW_1, 1);
+    expect(await places()).toEqual([["Asha", 1], ["Ben", 1], ["Chen", null]]);
+    await undo(ASHA, 0);
+    expect(await places()).toEqual([["Ben", 1], ["Asha", 2], ["Chen", null]]);
+  });
+
+  it("is only for people in the group", async () => {
+    await expect(board(OUTSIDER)).rejects.toThrow("not in it");
+    await expect(board(null as never)).rejects.toThrow("permission denied");
+  });
+});
