@@ -84,6 +84,22 @@ export async function lockCard(group: string): Promise<Result> {
   redirect(`/g/${group}/card`);
 }
 
+export async function completeGoal(_: Result, form: FormData): Promise<Result> {
+  const { error } = await change("complete_goal", {
+    p_goal: String(form.get("goal") ?? ""),
+    // Forms send line breaks as two characters, but the field's limit counts one.
+    p_note: String(form.get("note") ?? "").replaceAll("\r\n", "\n"),
+  });
+  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  return fail(error);
+}
+
+export async function undoGoal(_: Result, form: FormData): Promise<Result> {
+  const { error } = await change("undo_goal", { p_goal: String(form.get("goal") ?? "") });
+  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  return fail(error);
+}
+
 export async function requestEdit(_: Result, form: FormData): Promise<Result> {
   const target = String(form.get("target") ?? "").trim();
   if (target && !/^\d{1,7}$/.test(target)) return { error: "Use a whole number for the target." };

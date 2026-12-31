@@ -11,6 +11,8 @@
   --on-accent: light-dark(#ffffff, #101a3c);
   --bad: light-dark(#b3123f, #ff9db4);
   --good: light-dark(#0b6b48, #86e0b6);
+  --dab: light-dark(#cfe0ff, #2f4488);
+  --line: light-dark(#ffe08a, #6b5410);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -82,6 +84,14 @@
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
   }
   .square .ball { width: 1.125rem; height: 1.125rem; font-size: 0.7rem; }
+  /* A finished goal is marked like a bingo square: one round dab of ink. */
+  .square-done {
+    border-color: var(--accent);
+    background: radial-gradient(circle closest-side at 50% 58%, var(--dab) 97%, #0000), var(--ticket);
+  }
+  .square-line { background: var(--line); border-width: 2.5px; border-color: var(--ink); }
+  .square-line .ball { box-shadow: 0 0 0 1.5px #16213a; }
+  .square-tick { font-size: 0.8rem; line-height: 1; font-weight: 800; }
   @media (min-width: 640px) {
     .square { aspect-ratio: 1 / 1.05; padding: 0.5rem; }
     .square-text { font-size: 0.8125rem; }
