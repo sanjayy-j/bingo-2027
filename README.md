@@ -5,9 +5,9 @@ A year-long bingo game for friends. Each player turns 25 personal goals into a 5
 Live site: https://bingo-2027-pearl.vercel.app
 
 <p>
+  <img src="docs/screenshots/finished-line.png" width="240" alt="A card with one finished line highlighted and another goal marked as done">
+  <img src="docs/screenshots/leaderboard.png" width="240" alt="Leaderboard with places, finished lines, goals and points">
   <img src="docs/screenshots/card-builder.png" width="240" alt="Card builder with 25 goals and a count for each difficulty">
-  <img src="docs/screenshots/group.png" width="240" alt="Group page listing the players and whether their cards are locked">
-  <img src="docs/screenshots/approve-edit.png" width="240" alt="A request to change a goal on a locked card">
 </p>
 
 ## What works now
@@ -17,12 +17,14 @@ Live site: https://bingo-2027-pearl.vercel.app
 - A card builder: paste a list, swap goals of the same difficulty, shuffle, and automatic draft saving
 - Locking, once all 25 squares are filled
 - Edits to a locked card, once every other player approves
-- Up to 2 private goals on each card
+- Marking goals as done with an optional note, and undoing them
+- A leaderboard that ranks finished lines, then points, then who got there first
+- Friends' cards, read-only, once they are locked
+- Up to 2 private goals on each card. Friends see only their difficulty and whether they are done.
 - Light and dark colours
 
 ## Still to come
 
-- **Phase 2:** completing goals, lines, the leaderboard and friends' cards
 - **Phase 3:** proof photos, progress counters, challenges, the activity feed and live updates
 - **Phase 4:** animations, the results page and the deployment guide
 
@@ -49,7 +51,7 @@ flowchart LR
   Auth --> Site
 ```
 
-Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Row Level Security limits what each player can read.
+Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Lines and places are worked out from the stored goals on every visit, so the browser never sends a score. Row Level Security limits what each player can read.
 
 Built with Next.js, TypeScript, Tailwind CSS, Supabase, Vitest and Playwright.
 

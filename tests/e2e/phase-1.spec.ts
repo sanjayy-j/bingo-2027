@@ -59,8 +59,6 @@ test("two players make a group, lock a card and approve an edit", async ({ brows
   await asha.getByRole("dialog").getByRole("button", { name: "Lock card" }).click();
   await expect(asha.getByRole("heading", { name: "Your card", exact: true })).toBeVisible();
 
-  await shot(asha, "locked-card");
-
   // Ben joins with the invite link, which survives signing in.
   await asha.goto(groupUrl);
   await asha.evaluate(() => Object.defineProperty(navigator, "share", {
@@ -71,8 +69,7 @@ test("two players make a group, lock a card and approve an edit", async ({ brows
   const ben = await signIn(browser, "Ben", new URL(await asha.title()).pathname);
   await expect(ben.getByRole("heading", { name: "Join Weekend crew?" })).toBeVisible();
   await ben.getByRole("button", { name: "Join group" }).click();
-  await expect(ben.getByText("Locked in")).toBeVisible();
-  await shot(ben, "group");
+  await expect(ben.getByText("0 goals done, 0 points")).toBeVisible();
 
   // Asha asks for an edit, and it changes only after Ben approves.
   await asha.goto(`${groupUrl}/card`);
@@ -84,7 +81,6 @@ test("two players make a group, lock a card and approve an edit", async ({ brows
   await ben.reload();
   await ben.getByRole("link", { name: "1 edit needs your answer" }).click();
   await expect(ben.getByRole("heading", { name: "Edits to locked cards" })).toBeVisible();
-  await shot(ben, "approve-edit");
   await ben.getByRole("button", { name: "Approve" }).click();
   await expect(ben.getByText("Approved by everyone")).toBeVisible();
   await asha.goto(`${groupUrl}/card`);

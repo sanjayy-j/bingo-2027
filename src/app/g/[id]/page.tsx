@@ -3,19 +3,20 @@ import Link from "next/link";
 import { setDeadline } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { CopyLink } from "@/components/copy-link";
+import { Leaderboard } from "@/components/leaderboard";
 import { Shell } from "@/components/shell";
-import { getGroup } from "@/lib/data";
+import { getGroup, getLeaderboard } from "@/lib/data";
 import { formatDate, toDateInput } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Group" };
 
-const STATUS = { none: "Not started", draft: "Still a draft", locked: "Locked in" };
 const BUTTON = { none: "Start your card", draft: "Finish your card", locked: "See your card" };
 
 export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
   await requireUser();
-  const group = await getGroup((await params).id);
+  const { id } = await params;
+  const [group, standings] = await Promise.all([getGroup(id), getLeaderboard(id)]);
   const me = group.members.find((m) => m.isMe)!;
 
   return (
@@ -23,7 +24,8 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
       <div className="grid gap-2">
         <h1>{group.name}</h1>
         <p className="text-soft">
-          Lock your card by {formatDate(group.lockDeadline)}. The game ends on {formatDate(group.endsAt)}.
+          {me.cardStatus !== "locked" && `Lock your card by ${formatDate(group.lockDeadline)}. `}
+          The game ends on {formatDate(group.endsAt)}.
         </p>
       </div>
 
@@ -36,19 +38,16 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
       <Link href={`/g/${group.id}/card`} className="btn justify-self-start">{BUTTON[me.cardStatus]}</Link>
 
       <section className="ticket grid gap-3">
-        <h2>Players</h2>
-        <ul className="divide-y divide-rule">
-          {group.members.map((member) => (
-            <li key={member.id} className="flex items-baseline justify-between gap-4 py-2.5">
-              <span className="min-w-0 truncate font-semibold">
-                {member.displayName}{member.isMe && <span className="font-normal text-soft"> (you)</span>}
-              </span>
-              <span className={`shrink-0 ${member.cardStatus === "locked" ? "font-semibold text-good" : "text-soft"}`}>
-                {STATUS[member.cardStatus]}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <h2>Leaderboard</h2>
+        <Leaderboard groupId={group.id} standings={standings} />
+        <details>
+          <summary className="py-2 font-semibold text-accent">How places are decided</summary>
+          <ol className="mt-1 grid list-decimal gap-1 pl-5">
+            <li>Most finished lines.</li>
+            <li>Then most points. A finished goal is worth its difficulty, so a 4 gives 4 points.</li>
+            <li>Then whoever reached their number of lines first.</li>
+          </ol>
+        </details>
         {group.members.length < 10 && <CopyLink path={`/join/${group.inviteCode}`} />}
       </section>
 
