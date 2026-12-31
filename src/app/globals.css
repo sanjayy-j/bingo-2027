@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#dfe9f5, #0e1530);
+  --ticket: light-dark(#ffffff, #1a2550);
+  --ink: light-dark(#16213a, #eef2ff);
+  --soft: light-dark(#4c5975, #b3bfe0);
+  --rule: light-dark(#b9c7dc, #3b4a80);
+  --accent: light-dark(#2546d8, #a9baff);
+  --on-accent: light-dark(#ffffff, #101a3c);
+  --bad: light-dark(#b3123f, #ff9db4);
+  --good: light-dark(#0b6b48, #86e0b6);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --color-page: var(--page);
+  --color-ticket: var(--ticket);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-bad: var(--bad);
+  --color-good: var(--good);
+  --color-ball-1: #8fd6b8;
+  --color-ball-2: #9cc7f5;
+  --color-ball-3: #f7cf57;
+  --color-ball-4: #ffa06b;
+  --color-ball-5: #ff86b4;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  body { background: var(--page); color: var(--ink); }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 750; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: 2rem; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; }
+  button:not(:disabled), summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(8 12 30 / 0.6); }
+}
+
+@layer components {
+  /* A printed bingo ticket, torn off along its top and bottom edges. */
+  .ticket {
+    background: var(--ticket);
+    padding: 1.5rem 1rem;
+    --hole: 5px;
+    --gap: 18px;
+    mask:
+      radial-gradient(circle at 50% 0, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 50% 0 / var(--gap) 51% repeat-x,
+      radial-gradient(circle at 50% 100%, #0000 var(--hole), #000 calc(var(--hole) + 0.5px)) 50% 100% / var(--gap) 51% repeat-x;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0.5rem 1.125rem; border-radius: 0.625rem;
+    font-weight: 650; background: var(--accent); color: var(--on-accent);
+  }
+  .btn-quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule); }
+  .btn:disabled { opacity: 0.55; }
+  .field {
+    width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem;
+    background: var(--ticket); border: 1.5px solid var(--rule); font-size: 1rem;
+  }
+  .ball {
+    display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+    width: 1.75rem; height: 1.75rem; color: #16213a;
+    font-family: var(--font-display); font-weight: 800; font-size: 0.95rem;
+  }
+  .square {
+    position: relative; aspect-ratio: 1 / 1.32; min-width: 0; padding: 0.25rem;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem;
+    text-align: left; border-radius: 0.375rem; border: 1.5px solid var(--rule);
+    background: var(--ticket); overflow: hidden; touch-action: manipulation;
+  }
+  .square-text {
+    font-size: 0.6875rem; line-height: 1.15; font-weight: 550; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .square .ball { width: 1.125rem; height: 1.125rem; font-size: 0.7rem; }
+  @media (min-width: 640px) {
+    .square { aspect-ratio: 1 / 1.05; padding: 0.5rem; }
+    .square-text { font-size: 0.8125rem; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
