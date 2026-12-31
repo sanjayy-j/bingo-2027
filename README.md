@@ -59,8 +59,8 @@ Open http://localhost:3000 and pick an invented player. The demo runs the real d
 
    ```bash
    npx supabase login
-   npx supabase link
-   npx supabase db push
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push --remote
    ```
 
 4. In Google Cloud, create an OAuth client for a web application. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`.

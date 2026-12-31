@@ -81,6 +81,7 @@ test("two players make a group, lock a card and approve an edit", async ({ brows
   await expect(asha.getByText("0 of 1 approved")).toBeVisible();
   await ben.reload();
   await ben.getByRole("link", { name: "1 edit needs your answer" }).click();
+  await expect(ben.getByRole("heading", { name: "Edits to locked cards" })).toBeVisible();
   await shot(ben, "approve-edit");
   await ben.getByRole("button", { name: "Approve" }).click();
   await expect(ben.getByText("Approved by everyone")).toBeVisible();
@@ -107,4 +108,10 @@ test("settings change the name and colours, and signing out works", async ({ bro
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await page.goto("/groups");
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+});
+
+test("anyone can read the privacy page from the home page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { name: "Privacy", level: 1 })).toBeVisible();
 });
