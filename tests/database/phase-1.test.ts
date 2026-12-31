@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDatabase } from "../support/database.mjs";
+import { LAYOUT } from "@/lib/game/card";
 import { sampleGoals } from "../support/sample-goals.mjs";
 
 const ASHA = "00000000-0000-4000-8000-000000000001";
@@ -95,17 +96,31 @@ describe("cards", () => {
   it("saves an incomplete draft but does not lock it", async () => {
     await save(ASHA, sampleGoals.slice(0, 24));
     expect((await card(ASHA)).goals).toHaveLength(24);
-    await expect(lock(ASHA)).rejects.toThrow("difficulty counts");
+    await expect(lock(ASHA)).rejects.toThrow("Fill all 25 squares");
   });
 
-  it("does not lock 25 goals with the wrong difficulty counts", async () => {
-    await save(ASHA, sampleGoals.map((g) => (g.difficulty === 5 ? { ...g, difficulty: 4 } : g)));
-    await expect(lock(ASHA)).rejects.toThrow("difficulty counts");
+  it("uses the same layout as the website", async () => {
+    const { rows } = await db.raw.query<{ d: number }>(
+      "select private.square_difficulty(p) as d from generate_series(0, 24) p order by p",
+    );
+    expect(rows.map((r) => r.d)).toEqual(LAYOUT);
+  });
+
+  it("refuses a goal on a square of another difficulty", async () => {
+    const swapped = sampleGoals.map((g) =>
+      g.position === 0 ? { ...g, position: 1 } : g.position === 1 ? { ...g, position: 0 } : g);
+    await expect(save(ASHA, swapped)).rejects.toThrow("fixed difficulty");
+  });
+
+  it("does not lock an older draft that uses another layout", async () => {
+    await save(ASHA);
+    await db.raw.query("update public.goals set difficulty = 1 where position = 12");
+    await expect(lock(ASHA)).rejects.toThrow("right difficulty");
   });
 
   it("refuses bad squares and more than 2 private goals", async () => {
     await expect(save(ASHA, [{ ...sampleGoals[0], position: 25 }])).rejects.toThrow();
-    await expect(save(ASHA, [sampleGoals[0], { ...sampleGoals[1], position: 0 }])).rejects.toThrow();
+    await expect(save(ASHA, [sampleGoals[0], { ...sampleGoals[2], position: 0 }])).rejects.toThrow();
     await expect(save(ASHA, [{ ...sampleGoals[0], text: "  " }])).rejects.toThrow();
     await expect(
       save(ASHA, sampleGoals.map((g, i) => ({ ...g, isPrivate: i < 3 }))),

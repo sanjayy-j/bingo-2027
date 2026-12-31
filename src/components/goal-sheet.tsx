@@ -2,22 +2,21 @@
 
 import { useState } from "react";
 import {
-  type Difficulty, DIFFICULTIES, type DraftGoal, MAX_GOAL_LENGTH, MAX_PRIVATE_GOALS, MAX_TARGET,
+  type Difficulty, type DraftGoal, MAX_GOAL_LENGTH, MAX_PRIVATE_GOALS, MAX_TARGET,
 } from "@/lib/game/card";
 import { Ball } from "./ball";
 import { Sheet } from "./sheet";
 
 type Props = {
   goal: DraftGoal | null;
-  suggested: Difficulty;
+  difficulty: Difficulty;
   canBePrivate: boolean;
   onSave: (goal: DraftGoal) => void;
   onRemove: () => void;
   onClose: () => void;
 };
 
-export function GoalSheet({ goal, suggested, canBePrivate, onSave, onRemove, onClose }: Props) {
-  const [difficulty, setDifficulty] = useState<Difficulty>(goal?.difficulty ?? suggested);
+export function GoalSheet({ goal, difficulty, canBePrivate, onSave, onRemove, onClose }: Props) {
   const [empty, setEmpty] = useState(false);
 
   function submit(form: FormData) {
@@ -29,23 +28,16 @@ export function GoalSheet({ goal, suggested, canBePrivate, onSave, onRemove, onC
 
   return (
     <Sheet title={goal ? "Edit goal" : "Add a goal"} onClose={onClose}>
+      <p className="flex items-center gap-3">
+        <Ball difficulty={difficulty} />
+        <span className="text-soft">This square always holds a goal of difficulty {difficulty}. 5 is hardest.</span>
+      </p>
       <form action={submit} className="grid gap-4">
         <label className="grid gap-1.5 font-medium">
           Goal
           <textarea className="field font-normal" name="text" rows={3} required autoFocus maxLength={MAX_GOAL_LENGTH} defaultValue={goal?.text} />
         </label>
         {empty && <p role="alert" className="text-bad">Write a goal first.</p>}
-        <fieldset>
-          <legend className="mb-1.5 font-medium">Difficulty, 5 is hardest</legend>
-          <div className="flex gap-2">
-            {DIFFICULTIES.map((d) => (
-              <button key={d} type="button" aria-pressed={d === difficulty} onClick={() => setDifficulty(d)}
-                className={`grid size-12 place-items-center rounded-full border-[3px] ${d === difficulty ? "border-ink" : "border-transparent"}`}>
-                <Ball difficulty={d} />
-              </button>
-            ))}
-          </div>
-        </fieldset>
         <label className="grid gap-1.5 font-medium">
           Target number (optional)
           <input className="field font-normal" name="target" type="number" inputMode="numeric" min={1} max={MAX_TARGET} placeholder="15" defaultValue={goal?.target ?? ""} />

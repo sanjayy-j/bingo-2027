@@ -6,8 +6,8 @@ import {
 import { useEffect, useRef, useState, useTransition } from "react";
 import { lockCard, saveCard } from "@/app/actions";
 import {
-  countDifficulties, type Difficulty, DIFFICULTIES, type DraftGoal, lockProblems, MAX_PRIVATE_GOALS, REQUIRED,
-  shuffle, type Slots, swap,
+  canSwap, countDifficulties, type Difficulty, DIFFICULTIES, type DraftGoal, LAYOUT, lockProblems, MAX_PRIVATE_GOALS,
+  placeGoals, REQUIRED, shuffle, type Slots, swap,
 } from "@/lib/game/card";
 import { Ball } from "./ball";
 import { GoalSheet } from "./goal-sheet";
@@ -15,13 +15,13 @@ import { PasteSheet } from "./paste-sheet";
 import { Sheet } from "./sheet";
 
 type SaveState = "saved" | "saving" | { error: string };
-type Props = { groupId: string; saved: Slots; deadline: string };
+type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string };
 
-export function CardBuilder({ groupId, saved, deadline }: Props) {
+export function CardBuilder({ groupId, saved, leftOver, deadline }: Props) {
   const [slots, setSlots] = useState<Slots>(saved);
   const [arranging, setArranging] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
-  const [open, setOpen] = useState<number | "paste" | "lock" | null>(null);
+  const [open, setOpen] = useState<number | "paste" | "clear" | "lock" | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [lockError, setLockError] = useState("");
   const [locking, startLocking] = useTransition();
@@ -60,19 +60,21 @@ export function CardBuilder({ groupId, saved, deadline }: Props) {
 
   function tap(index: number) {
     if (!arranging) return setOpen(index);
-    if (picked === null) return setPicked(index);
+    // Tapping a square of another difficulty starts again from that square.
+    if (picked === null || !canSwap(picked, index)) return setPicked(index);
     if (picked !== index) update(swap(slots, picked, index));
     setPicked(null);
   }
 
   function drop({ active, over }: DragEndEvent) {
     setPicked(null);
-    if (over && over.id !== active.id) update(swap(slots, Number(active.id), Number(over.id)));
+    const from = Number(active.id);
+    const to = Number(over?.id ?? from);
+    if (from !== to && canSwap(from, to)) update(swap(slots, from, to));
   }
 
   function addPasted(goals: DraftGoal[]) {
-    const queueOfGoals = [...goals];
-    update(slots.map((slot) => slot ?? queueOfGoals.shift() ?? null));
+    update(placeGoals(slots, goals).slots);
     setOpen(null);
   }
 
@@ -89,15 +91,24 @@ export function CardBuilder({ groupId, saved, deadline }: Props) {
   const problems = lockProblems(slots);
   const filled = slots.filter(Boolean).length;
   const current = typeof open === "number" ? slots[open] : null;
-  const suggested = ([5, 4, 3, 2, 1] as Difficulty[]).find((d) => counts[d] < REQUIRED[d]) ?? 1;
 
   return (
     <>
+      {leftOver.length > 0 && (
+        <div className="rounded-lg bg-ball-3 px-4 py-3 text-[#16213a]">
+          <p className="font-semibold">Some of your saved goals no longer fit</p>
+          <p>Every card now has the same layout. Change the difficulty of these goals and add them again, or choose new ones:</p>
+          <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
+            {leftOver.map((goal, i) => <li key={i}>{goal.text} ({goal.difficulty})</li>)}
+          </ul>
+        </div>
+      )}
+
       <ul className="grid grid-cols-5 gap-1 text-center" aria-label="Goals added for each difficulty">
         {DIFFICULTIES.map((d) => (
           <li key={d} className="grid justify-items-center gap-1">
             <Ball difficulty={d} />
-            <span className={`text-sm ${counts[d] === REQUIRED[d] ? "font-bold text-good" : counts[d] > REQUIRED[d] ? "font-bold text-bad" : "text-soft"}`}>
+            <span className={`text-sm ${counts[d] === REQUIRED[d] ? "font-bold text-good" : "text-soft"}`}>
               {counts[d]} of {REQUIRED[d]}
             </span>
           </li>
@@ -112,7 +123,10 @@ export function CardBuilder({ groupId, saved, deadline }: Props) {
         {arranging ? (
           <button type="button" className="btn btn-quiet" onClick={() => { setPicked(null); update(shuffle(slots)); }}>Shuffle</button>
         ) : (
-          <button type="button" className="btn btn-quiet" disabled={filled === 25} onClick={() => setOpen("paste")}>Paste a list</button>
+          <>
+            <button type="button" className="btn btn-quiet" disabled={filled === 25} onClick={() => setOpen("paste")}>Paste a list</button>
+            {filled > 0 && <button type="button" className="btn btn-quiet" onClick={() => setOpen("clear")}>Clear card</button>}
+          </>
         )}
         <span role="status" className={`ml-auto text-sm ${typeof saveState === "object" ? "text-bad" : "text-soft"}`}>
           {saveState === "saving" ? "Saving…" : saveState === "saved" ? (filled > 0 && "Draft saved") : saveState.error}
@@ -125,13 +139,16 @@ export function CardBuilder({ groupId, saved, deadline }: Props) {
       <div className="grid gap-2">
         <p className="text-soft">
           {arranging
-            ? picked === null ? "Tap two squares to swap them, or hold and drag." : "Now tap the square to swap it with."
+            ? picked === null
+              ? "Tap two goals of the same difficulty to swap them, or hold and drag."
+              : `Now tap another ${LAYOUT[picked]} to swap with it.`
             : "Tap a square to add or edit a goal."}
         </p>
         <DndContext id="card" sensors={sensors} onDragEnd={drop}>
           <div className="grid grid-cols-5 gap-1">
             {slots.map((goal, i) => (
-              <Square key={i} index={i} goal={goal} arranging={arranging} picked={picked === i} onTap={() => tap(i)} />
+              <Square key={i} index={i} goal={goal} arranging={arranging} picked={picked === i}
+                dimmed={picked !== null && !canSwap(picked, i)} onTap={() => tap(i)} />
             ))}
           </div>
         </DndContext>
@@ -149,14 +166,21 @@ export function CardBuilder({ groupId, saved, deadline }: Props) {
 
       {typeof open === "number" && (
         <GoalSheet
-          goal={current} suggested={suggested}
+          goal={current} difficulty={LAYOUT[open]}
           canBePrivate={slots.filter((g) => g?.isPrivate).length < MAX_PRIVATE_GOALS}
           onSave={(goal) => { update(slots.with(open, goal)); setOpen(null); }}
           onRemove={() => { update(slots.with(open, null)); setOpen(null); }}
           onClose={() => setOpen(null)}
         />
       )}
-      {open === "paste" && <PasteSheet room={25 - filled} onAdd={addPasted} onClose={() => setOpen(null)} />}
+      {open === "paste" && <PasteSheet slots={slots} onAdd={addPasted} onClose={() => setOpen(null)} />}
+      {open === "clear" && (
+        <Sheet title="Clear this card?" onClose={() => setOpen(null)}>
+          <p>This removes all {filled} {filled === 1 ? "goal" : "goals"} from your draft. It cannot be undone.</p>
+          <button type="button" className="btn justify-self-start"
+            onClick={() => { update(slots.map(() => null)); setOpen(null); }}>Clear card</button>
+        </Sheet>
+      )}
       {open === "lock" && (
         <Sheet title="Lock this card?" onClose={() => setOpen(null)}>
           <p>Your goals and their squares will be fixed for the year. To change a goal later, every other player must approve it.</p>
@@ -170,14 +194,16 @@ export function CardBuilder({ groupId, saved, deadline }: Props) {
   );
 }
 
-type SquareProps = { index: number; goal: DraftGoal | null; arranging: boolean; picked: boolean; onTap: () => void };
+type SquareProps = { index: number; goal: DraftGoal | null; arranging: boolean; picked: boolean; dimmed: boolean; onTap: () => void };
 
-function Square({ index, goal, arranging, picked, onTap }: SquareProps) {
+function Square({ index, goal, arranging, picked, dimmed, onTap }: SquareProps) {
   const drag = useDraggable({ id: index, disabled: !arranging || !goal });
   const drop = useDroppable({ id: index, disabled: !arranging });
+  const difficulty: Difficulty = LAYOUT[index];
+  const canDrop = drop.isOver && !drag.isDragging && drop.active !== null && canSwap(Number(drop.active.id), index);
   const { x, y } = drag.transform ?? { x: 0, y: 0 };
   const label = `Row ${Math.floor(index / 5) + 1}, column ${(index % 5) + 1}: ${
-    goal ? `${goal.text}, difficulty ${goal.difficulty}` : "empty"}`;
+    goal ? goal.text : "empty"}, difficulty ${difficulty}`;
   return (
     <button
       ref={(node) => { drag.setNodeRef(node); drop.setNodeRef(node); }}
@@ -185,16 +211,10 @@ function Square({ index, goal, arranging, picked, onTap }: SquareProps) {
       type="button" onClick={onTap} aria-label={label} aria-pressed={arranging ? picked : undefined}
       style={drag.isDragging ? { transform: `translate(${x}px, ${y}px) scale(1.06)`, zIndex: 10 } : undefined}
       className={`square select-none ${goal ? "" : "border-dashed bg-transparent!"} ${
-        picked || (drop.isOver && !drag.isDragging) ? "outline-3 outline-accent" : ""} ${drag.isDragging ? "shadow-xl" : ""}`}
+        picked || canDrop ? "outline-3 outline-accent" : ""} ${dimmed ? "opacity-45" : ""} ${drag.isDragging ? "shadow-xl" : ""}`}
     >
-      {goal ? (
-        <>
-          <Ball difficulty={goal.difficulty} />
-          <span className="square-text">{goal.text}</span>
-        </>
-      ) : (
-        <span aria-hidden className="m-auto text-xl text-soft">+</span>
-      )}
+      <Ball difficulty={difficulty} />
+      {goal ? <span className="square-text">{goal.text}</span> : <span aria-hidden className="m-auto text-xl text-soft">+</span>}
     </button>
   );
 }
