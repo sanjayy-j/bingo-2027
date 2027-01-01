@@ -24,14 +24,20 @@ const supabaseStandIn = `
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `;
 
-export async function createDatabase() {
+const files = readdirSync(migrations).filter((f) => f.endsWith(".sql")).sort();
+
+/** With "before", stops ahead of that migration, so a test can add data and then upgrade. */
+export async function createDatabase({ before } = {}) {
   const db = new PGlite();
+  const run = async (list) => {
+    for (const file of list) await db.exec(readFileSync(new URL(file, migrations), "utf8"));
+  };
   await db.exec(supabaseStandIn);
-  for (const file of readdirSync(migrations).filter((f) => f.endsWith(".sql")).sort()) {
-    await db.exec(readFileSync(new URL(file, migrations), "utf8"));
-  }
+  await run(files.filter((file) => !before || file < before));
   return {
     raw: db,
+    /** Applies the migrations that "before" held back. */
+    upgrade: () => run(files.filter((file) => file >= before)),
     addUser: (id, name) =>
       db.query("insert into auth.users values ($1, $2)", [id, { full_name: name }]),
     /** Runs SQL with the permissions of a signed-in player, or a visitor if id is null. */
