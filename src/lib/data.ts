@@ -5,6 +5,8 @@ import { createClient } from "./supabase/server";
 
 export type CardStatus = "none" | "draft" | "locked";
 
+export type GroupName = { id: string; name: string };
+
 export type GroupSummary = { id: string; name: string; memberCount: number; cardStatus: CardStatus };
 
 export type GroupOverview = {
@@ -34,6 +36,8 @@ export type MyCard = {
   lockDeadline: string;
   endsAt: string;
   status: CardStatus;
+  /** Every group that uses this card. */
+  groups: GroupName[];
   goals: SavedGoal[];
 };
 
@@ -53,6 +57,7 @@ export type PlayedGoal = {
   hasPendingEdit: boolean;
   /** About this completion. Missing if no one challenged it. */
   challenge: "open" | "accepted" | null;
+  challengeGroupId: string | null;
 };
 
 export type PlayerCard = {
@@ -61,8 +66,21 @@ export type PlayerCard = {
   isMine: boolean;
   isOver: boolean;
   status: CardStatus;
+  /** Every group that uses this card. Empty on a friend's card. */
+  groups: GroupName[];
   goals: PlayedGoal[];
   lines: { squares: number[]; done: number }[];
+};
+
+export type OwnCard = {
+  id: string;
+  status: "draft" | "locked";
+  goals: number;
+  goalsDone: number;
+  lines: number;
+  groups: GroupName[];
+  /** One of its games has ended, so it cannot change or be used elsewhere. */
+  isOver: boolean;
 };
 
 export type Standing = {
@@ -173,6 +191,7 @@ export async function getGroup(id: string): Promise<GroupOverview> {
 /** Only available once the game is over. */
 export const getResults = (id: string) => readGroup<Results>("group_results", id);
 export const getMyCard = (id: string) => readGroup<MyCard>("my_card", id);
+export const getMyCards = () => read<OwnCard[]>("my_cards");
 export const getLeaderboard = (id: string) => readGroup<Standing[]>("leaderboard", id);
 /** A locked card, your own unless another player is given. */
 export async function getPlayerCard(id: string, player?: string) {

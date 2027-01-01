@@ -101,7 +101,7 @@ export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard 
           {open.note && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{open.note}</p>}
           {open.photo && <ProofPhoto path={open.photo} goal={open.text} />}
           {open.challenge === "open" && (
-            <p><Link href={`/g/${groupId}/challenges`} className="font-semibold text-accent">This goal has been challenged</Link>. It counts until the group decides.</p>
+            <p><Link href={`/g/${open.challengeGroupId ?? groupId}/challenges`} className="font-semibold text-accent">This goal has been challenged</Link>. It counts until the group decides.</p>
           )}
           {card.isMine && !card.isOver && <Changes groupId={groupId} goal={open} />}
           {!card.isMine && !card.isOver && open.completedAt && open.challenge !== "open" && <FriendOptions groupId={groupId} goal={open} />}

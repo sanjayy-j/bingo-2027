@@ -15,9 +15,9 @@ import { PasteSheet } from "./paste-sheet";
 import { Sheet } from "./sheet";
 
 type SaveState = "saved" | "saving" | { error: string };
-type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string };
+type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string; sharedBy: string | null };
 
-export function CardBuilder({ groupId, saved, leftOver, deadline }: Props) {
+export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Props) {
   const [slots, setSlots] = useState<Slots>(saved);
   const [arranging, setArranging] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
@@ -184,6 +184,7 @@ export function CardBuilder({ groupId, saved, leftOver, deadline }: Props) {
       {open === "lock" && (
         <Sheet title="Lock this card?" onClose={() => setOpen(null)}>
           <p>Your goals and their squares will be fixed for the year. To change a goal later, every other player must approve it.</p>
+          {sharedBy && <p className="[overflow-wrap:anywhere]">This locks it in {sharedBy}, and it stays shared for the rest of the game.</p>}
           <p role="alert" className="text-bad empty:hidden">{lockError}</p>
           <button type="button" className="btn justify-self-start" disabled={locking} onClick={lock}>
             {locking ? "Locking…" : "Lock card"}

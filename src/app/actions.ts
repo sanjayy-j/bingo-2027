@@ -78,10 +78,26 @@ export async function saveCard(group: string, slots: (DraftGoal | null)[]): Prom
   return fail((await change("save_card", { p_group: group, p_goals: goals })).error);
 }
 
+/** Uses a card from another group here, in place of any draft. */
+export async function shareCard(_: Result, form: FormData): Promise<Result> {
+  const group = String(form.get("group") ?? "");
+  const { error } = await change("use_card", { p_group: group, p_card: String(form.get("card") ?? "") });
+  if (error) return { error };
+  revalidatePath("/", "layout");
+  redirect(`/g/${group}/card`);
+}
+
+/** Gives this group its own copy of a shared draft. */
+export async function separateCard(_: Result, form: FormData): Promise<Result> {
+  const { error } = await change("separate_card", { p_group: String(form.get("group") ?? "") });
+  revalidatePath("/", "layout");
+  return fail(error);
+}
+
 export async function lockCard(group: string): Promise<Result> {
   const { error } = await change("lock_card", { p_group: group });
   if (error) return { error };
-  revalidatePath(`/g/${group}`, "layout");
+  revalidatePath("/", "layout");
   redirect(`/g/${group}/card`);
 }
 
@@ -97,8 +113,8 @@ async function saveProof(name: "complete_goal" | "update_proof", form: FormData)
     p_note: String(form.get("note") ?? "").replaceAll("\r\n", "\n"),
     p_photo: photo.path,
   });
-  if (photo.path) await removeUnusedProof(group, goal);
-  revalidatePath(`/g/${group}`, "layout");
+  if (photo.path) await removeUnusedProof(goal);
+  revalidatePath("/", "layout");
   return fail(error);
 }
 
@@ -111,11 +127,10 @@ export async function updateProof(_: Result, form: FormData): Promise<Result> {
 }
 
 export async function undoGoal(_: Result, form: FormData): Promise<Result> {
-  const group = String(form.get("group") ?? "");
   const goal = String(form.get("goal") ?? "");
   const { error } = await change("undo_goal", { p_goal: goal });
-  if (!error) await removeUnusedProof(group, goal);
-  revalidatePath(`/g/${group}`, "layout");
+  if (!error) await removeUnusedProof(goal);
+  revalidatePath("/", "layout");
   return fail(error);
 }
 
@@ -127,7 +142,7 @@ export async function setProgress(_: Result, form: FormData): Promise<Result> {
   const progress = wholeNumber(form.get("next") ?? form.get("progress"));
   if (progress === null) return { error: "Use a whole number." };
   const { error } = await change("set_progress", { p_goal: String(form.get("goal") ?? ""), p_progress: progress });
-  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  revalidatePath("/", "layout");
   return fail(error);
 }
 
@@ -135,7 +150,7 @@ export async function addCounter(_: Result, form: FormData): Promise<Result> {
   const target = wholeNumber(form.get("target"));
   if (target === null) return { error: "Use a whole number." };
   const { error } = await change("add_counter", { p_goal: String(form.get("goal") ?? ""), p_target: target });
-  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  revalidatePath("/", "layout");
   return fail(error);
 }
 
@@ -149,7 +164,7 @@ export async function requestEdit(_: Result, form: FormData): Promise<Result> {
     p_target: target ? Number(target) : null,
   });
   if (error) return { error };
-  revalidatePath(`/g/${group}`, "layout");
+  revalidatePath("/", "layout");
   redirect(`/g/${group}/requests`);
 }
 
@@ -160,7 +175,7 @@ export async function answerRequest(_: Result, form: FormData): Promise<Result> 
     answer === "cancel"
       ? await change("cancel_edit", { p_request })
       : await change("vote_on_edit", { p_request, p_approve: answer === "approve" });
-  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  revalidatePath("/", "layout");
   return fail(error);
 }
 
@@ -168,10 +183,11 @@ export async function challengeGoal(_: Result, form: FormData): Promise<Result> 
   const group = String(form.get("group") ?? "");
   const { error } = await change("challenge_goal", {
     p_goal: String(form.get("goal") ?? ""),
+    p_group: group,
     p_reason: String(form.get("reason") ?? "").replaceAll("\r\n", "\n"),
   });
   if (error) return { error };
-  revalidatePath(`/g/${group}`, "layout");
+  revalidatePath("/", "layout");
   redirect(`/g/${group}/challenges`);
 }
 
@@ -182,7 +198,7 @@ export async function answerChallenge(_: Result, form: FormData): Promise<Result
     answer === "withdraw"
       ? await change("withdraw_challenge", { p_challenge })
       : await change("vote_on_challenge", { p_challenge, p_accept: answer === "accept" });
-  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  revalidatePath("/", "layout");
   return fail(error);
 }
 
@@ -193,7 +209,7 @@ export async function react(_: Result, form: FormData): Promise<Result> {
     p_slot: wholeNumber(form.get("slot")),
     p_emoji: String(form.get("emoji") ?? ""),
   });
-  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  revalidatePath("/", "layout");
   return fail(error);
 }
 

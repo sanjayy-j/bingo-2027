@@ -40,7 +40,7 @@ export default function PrivacyPage() {
       <section className="grid gap-2">
         <h2>Who can see it</h2>
         <p>
-          People in your groups can see your name, your card’s progress and the goals you share. If you mark a goal as private, they see only its difficulty and status, not its note or photo. Your email address is not shown to other players.
+          If you use one card in several groups, people in each of them can see it, but they are not told about the other groups. People in your groups can see your name, your card’s progress and the goals you share. If you mark a goal as private, they see only its difficulty and status, not its note or photo. Your email address is not shown to other players.
         </p>
         <p>
           Supabase stores the data in India, and Vercel runs the website. The person who runs this site can access the stored data in order to look after it.

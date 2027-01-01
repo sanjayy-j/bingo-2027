@@ -6,7 +6,7 @@ import { ActivityList } from "@/components/activity";
 import { CopyLink } from "@/components/copy-link";
 import { Leaderboard } from "@/components/leaderboard";
 import { Shell } from "@/components/shell";
-import { getActivity, getChallenges, getGroup, getLeaderboard } from "@/lib/data";
+import { getActivity, getChallenges, getGroup, getLeaderboard, getMyCards } from "@/lib/data";
 import { formatDate, toDateInput } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -17,8 +17,8 @@ const BUTTON = { none: "Start your card", draft: "Finish your card", locked: "Se
 export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
   await requireUser();
   const { id } = await params;
-  const [group, standings, challenges, activity] = await Promise.all([
-    getGroup(id), getLeaderboard(id), getChallenges(id), getActivity(id, 5),
+  const [group, standings, challenges, activity, cards] = await Promise.all([
+    getGroup(id), getLeaderboard(id), getChallenges(id), getActivity(id, 5), getMyCards(),
   ]);
   const toVoteOn = challenges.filter((c) => c.status === "open" && !c.isMyGoal && c.myVote === null).length;
   const againstMe = challenges.filter((c) => c.status === "open" && c.isMyGoal).length;
@@ -52,6 +52,9 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         {group.isOver && <Link href={`/g/${group.id}/results`} className="btn">See the final results</Link>}
         {(!group.isOver || me.cardStatus === "locked") && (
           <Link href={`/g/${group.id}/card`} className={`btn ${group.isOver ? "btn-quiet" : ""}`}>{BUTTON[me.cardStatus]}</Link>
+        )}
+        {!group.isOver && me.cardStatus !== "locked" && cards.some((c) => !c.isOver && !c.groups.some((g) => g.id === id)) && (
+          <Link href={`/g/${group.id}/card/share`} className="btn btn-quiet">Use a card you already have</Link>
         )}
       </div>
 
