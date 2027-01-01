@@ -11,3 +11,16 @@ export function celebration(newLines: number[], finishedInTotal: number): string
   const name = lineName(newLines[0]);
   return `Bingo! You finished ${name}.`;
 }
+
+type OpenGoal = { position: number; difficulty: number; completedAt: string | null };
+
+/** The easiest goal that would finish a line by itself, and the line it finishes. */
+export function closestGoal<G extends OpenGoal>(goals: G[], lines: { squares: number[]; done: number }[]): { goal: G; line: number } | null {
+  let best: { goal: G; line: number } | null = null;
+  lines.forEach(({ squares, done }, line) => {
+    if (done !== 4) return;
+    const goal = goals.find((g) => !g.completedAt && squares.includes(g.position));
+    if (goal && (!best || goal.difficulty < best.goal.difficulty)) best = { goal, line };
+  });
+  return best;
+}
