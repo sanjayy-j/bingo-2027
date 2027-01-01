@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { joinGroup } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { MessagePage } from "@/components/message-page";
 import { SignInButton } from "@/components/sign-in-button";
 import { getInvite } from "@/lib/data";
 import { getUserId } from "@/lib/supabase/server";
@@ -16,8 +17,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   if (invite?.isMember) redirect(`/g/${invite.groupId}`);
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-md content-center px-4">
-      <div className="ticket grid gap-4 px-6 py-8">
+    <MessagePage>
         {!signedIn ? (
           <>
             <h1>You have been invited to 2027 Bingo</h1>
@@ -42,7 +42,6 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
             <Link href="/groups" className="btn justify-self-start">Go to your groups</Link>
           </>
         )}
-      </div>
-    </main>
+    </MessagePage>
   );
 }

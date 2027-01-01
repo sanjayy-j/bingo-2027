@@ -198,6 +198,23 @@ export async function getPlayerCard(id: string, player?: string) {
   if (!isId(id) || (player !== undefined && !isId(player))) notFound();
   return read<PlayerCard>("player_card", { p_group: id, p_player: player ?? null });
 }
+
+/** The squares to fill in on a small picture of a card. Nothing if it is not locked or cannot be read. */
+export async function getDoneSquares(groupId: string, player?: string): Promise<Set<number>> {
+  const card = await getPlayerCard(groupId, player).catch(() => null);
+  return new Set(card?.goals.filter((g) => g.completedAt).map((g) => g.position));
+}
+/** The finished squares of every player whose card is locked. */
+export async function getBoards(groupId: string, standings: Standing[]): Promise<Map<string, Set<number>>> {
+  const playing = standings.filter((p) => p.place !== null);
+  return new Map(await Promise.all(playing.map(async (p) => [p.id, await getDoneSquares(groupId, p.id)] as const)));
+}
+/** The same for your own card. A draft shows the goals added so far. */
+export async function getOwnSquares(card: OwnCard): Promise<Set<number>> {
+  const group = card.groups[0].id;
+  if (card.status === "locked") return getDoneSquares(group);
+  return new Set((await getMyCard(group).catch(() => null))?.goals.map((g) => g.position));
+}
 export const getRequests = (id: string) => readGroup<EditRequest[]>("group_requests", id);
 export const getChallenges = (id: string) => readGroup<Challenge[]>("group_challenges", id);
 export async function getActivity(id: string, limit: number) {

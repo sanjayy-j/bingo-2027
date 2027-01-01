@@ -20,6 +20,11 @@ test("a player finishes a line and undoes a goal", async ({ browser }) => {
 
   for (const goal of TOP_ROW.slice(0, 4)) await complete(asha, goal);
   await expect(asha.getByRole("status")).toHaveText("0 lines, 4 of 25 goals done. 1 line needs one more goal.");
+  // The bar names the goal that finishes the line, and opens it.
+  await expect(asha.getByText("One more for row 1:")).toContainText("Visit a museum");
+  await asha.getByRole("button", { name: "Open goal" }).click();
+  await expect(asha.getByRole("dialog")).toContainText("Visit a museum");
+  await asha.getByRole("button", { name: "Close" }).click();
   await complete(asha, TOP_ROW[4], "Went on a rainy Sunday");
   await expect(asha.getByRole("status")).toHaveText("1 line, 5 of 25 goals done");
   await complete(asha, "Send a postcard");

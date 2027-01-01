@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   type Difficulty, type DraftGoal, MAX_GOAL_LENGTH, MAX_PRIVATE_GOALS, MAX_TARGET,
 } from "@/lib/game/card";
-import { Ball } from "./ball";
+import { GoalBand } from "./goal-band";
 import { Sheet } from "./sheet";
 
 type Props = {
@@ -28,10 +28,7 @@ export function GoalSheet({ goal, difficulty, canBePrivate, onSave, onRemove, on
 
   return (
     <Sheet title={goal ? "Edit goal" : "Add a goal"} onClose={onClose}>
-      <p className="flex items-center gap-3">
-        <Ball difficulty={difficulty} />
-        <span className="text-soft">This square always holds a goal of difficulty {difficulty}. 5 is hardest.</span>
-      </p>
+      <GoalBand difficulty={difficulty} className="-mx-5" detail="Fixed for this square. 5 is the hardest.">Difficulty {difficulty}</GoalBand>
       <form action={submit} className="grid gap-4">
         <label className="grid gap-1.5 font-medium">
           Goal
@@ -47,7 +44,7 @@ export function GoalSheet({ goal, difficulty, canBePrivate, onSave, onRemove, on
           <span>Keep private <span className="text-soft">(up to {MAX_PRIVATE_GOALS} goals)</span></span>
         </label>
         <div className="flex flex-wrap gap-2">
-          <button className="btn">{goal ? "Update goal" : "Add goal"}</button>
+          <button className="btn flex-1">{goal ? "Update goal" : "Add goal"}</button>
           {goal && <button type="button" className="btn btn-quiet" onClick={onRemove}>Remove goal</button>}
         </div>
       </form>

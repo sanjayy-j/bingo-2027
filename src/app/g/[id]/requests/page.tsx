@@ -3,6 +3,7 @@ import { answerRequest } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Ball } from "@/components/ball";
 import { Shell } from "@/components/shell";
+import { Split } from "@/components/split";
 import { type EditRequest, getGroup, getRequests } from "@/lib/data";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -23,11 +24,11 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
   const { id } = await params;
   const [group, requests] = await Promise.all([getGroup(id), getRequests(id)]);
   return (
-    <Shell back={{ href: `/g/${id}`, label: group.name }} live={id}>
-      <div className="grid gap-2">
+    <Shell wide back={{ href: `/g/${id}`, label: group.name }} live={id} nav={{ groupId: id }}>
+      <Split heading={<>
         <h1>Edits to locked cards</h1>
         <p className="text-soft">Every other player has to approve an edit, in every group that uses the card. One rejection stops it.</p>
-      </div>
+      </>}>
       {requests.length === 0 && <p>No one has asked for an edit yet.</p>}
       <ul className="grid gap-4">
         {requests.map((r) => (
@@ -41,8 +42,8 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
               <p>This is a private goal, so ask {r.playerName} what they want to change.</p>
             ) : (
               <dl className="grid gap-2 [overflow-wrap:anywhere]">
-                <div><dt className="text-sm text-soft">Before</dt><dd>{withTarget(r.oldText, r.oldTarget)}</dd></div>
-                <div><dt className="text-sm text-soft">After</dt><dd className="font-semibold">{withTarget(r.newText, r.newTarget)}</dd></div>
+                <div><dt className="text-sm text-soft">Before</dt><dd className="text-soft line-through">{withTarget(r.oldText, r.oldTarget)}</dd></div>
+                <div><dt className="text-sm text-soft">After</dt><dd className="font-display text-xl leading-tight font-bold">{withTarget(r.newText, r.newTarget)}</dd></div>
               </dl>
             )}
             {r.status === "pending" && !group.isOver && (
@@ -64,6 +65,7 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
           </li>
         ))}
       </ul>
+      </Split>
     </Shell>
   );
 }

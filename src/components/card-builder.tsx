@@ -3,21 +3,22 @@
 import {
   DndContext, type DragEndEvent, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
 } from "@dnd-kit/core";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { lockCard, saveCard } from "@/app/actions";
 import {
   canSwap, countDifficulties, type Difficulty, DIFFICULTIES, type DraftGoal, LAYOUT, lockProblems, MAX_PRIVATE_GOALS,
   placeGoals, REQUIRED, shuffle, type Slots, swap,
 } from "@/lib/game/card";
-import { Ball } from "./ball";
+import { COLOURS, Pips } from "./ball";
 import { GoalSheet } from "./goal-sheet";
 import { PasteSheet } from "./paste-sheet";
+import { Pattern } from "./pattern";
 import { Sheet } from "./sheet";
 
 type SaveState = "saved" | "saving" | { error: string };
-type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string; sharedBy: string | null };
+type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string; sharedBy: string | null; /** The heading of the page. */ children: ReactNode };
 
-export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Props) {
+export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy, children }: Props) {
   const [slots, setSlots] = useState<Slots>(saved);
   const [arranging, setArranging] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
@@ -93,59 +94,69 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Pr
   const current = typeof open === "number" ? slots[open] : null;
 
   return (
-    <>
-      {leftOver.length > 0 && (
-        <div className="rounded-lg bg-ball-3 px-4 py-3 text-[#16213a]">
-          <p className="font-semibold">Some of your saved goals no longer fit</p>
-          <p>Every card now has the same layout. Change the difficulty of these goals and add them again, or choose new ones:</p>
-          <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
-            {leftOver.map((goal, i) => <li key={i}>{goal.text} ({goal.difficulty})</li>)}
-          </ul>
-        </div>
-      )}
+    <div className="play">
+      <div className="grid content-start gap-4">
+        {children}
+        {leftOver.length > 0 && (
+          <div className="bg-ball-3 px-4 py-3 text-tile-ink">
+            <p className="font-semibold">Some of your saved goals no longer fit</p>
+            <p>Every card now has the same layout. Change the difficulty of these goals and add them again, or choose new ones:</p>
+            <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
+              {leftOver.map((goal, i) => <li key={i}>{goal.text} ({goal.difficulty})</li>)}
+            </ul>
+          </div>
+        )}
+        <ul className="grid grid-cols-5 gap-1 lg:gap-2 [&_.pip]:basis-2" aria-label="Goals added for each difficulty">
+          {DIFFICULTIES.map((d) => (
+            <li key={d} className="grid min-w-0 gap-1 leading-tight">
+              <Pips difficulty={d} />
+              <span aria-hidden className={`block h-8 overflow-hidden ${counts[d] === REQUIRED[d] ? COLOURS[d] : "bg-ticket"}`}>
+                {counts[d] === REQUIRED[d]
+                  ? <Pattern difficulty={d} className="h-full" />
+                  : <span className={`block h-full ${COLOURS[d]}`} style={{ width: `${(counts[d] / REQUIRED[d]) * 100}%` }} />}
+              </span>
+              <span className={counts[d] === REQUIRED[d] ? "font-bold" : "text-soft"}>
+                {counts[d]} of {REQUIRED[d]}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <ul className="grid grid-cols-5 gap-1 text-center" aria-label="Goals added for each difficulty">
-        {DIFFICULTIES.map((d) => (
-          <li key={d} className="grid justify-items-center gap-1">
-            <Ball difficulty={d} />
-            <span className={`text-sm ${counts[d] === REQUIRED[d] ? "font-bold text-good" : "text-soft"}`}>
-              {counts[d]} of {REQUIRED[d]}
-            </span>
-          </li>
-        ))}
-      </ul>
-
+      <div className="play-board grid content-start gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={`btn ${arranging ? "" : "btn-quiet"}`} aria-pressed={arranging}
+        <button type="button" className={`btn btn-small ${arranging ? "" : "btn-quiet"}`} aria-pressed={arranging}
           onClick={() => { setArranging(!arranging); setPicked(null); }}>
           {arranging ? "Done arranging" : "Arrange"}
         </button>
         {arranging ? (
-          <button type="button" className="btn btn-quiet" onClick={() => { setPicked(null); update(shuffle(slots)); }}>Shuffle</button>
+          <button type="button" className="btn btn-small btn-quiet" onClick={() => { setPicked(null); update(shuffle(slots)); }}>Shuffle</button>
         ) : (
           <>
-            <button type="button" className="btn btn-quiet" disabled={filled === 25} onClick={() => setOpen("paste")}>Paste a list</button>
-            {filled > 0 && <button type="button" className="btn btn-quiet" onClick={() => setOpen("clear")}>Clear card</button>}
+            <button type="button" className="btn btn-small btn-quiet" disabled={filled === 25} onClick={() => setOpen("paste")}>Paste a list</button>
+            {filled > 0 && <button type="button" className="btn btn-small btn-quiet" onClick={() => setOpen("clear")}>Clear card</button>}
           </>
         )}
-        <span role="status" className={`ml-auto text-sm ${typeof saveState === "object" ? "text-bad" : "text-soft"}`}>
-          {saveState === "saving" ? "Saving…" : saveState === "saved" ? (filled > 0 && "Draft saved") : saveState.error}
-        </span>
         {typeof saveState === "object" && (
-          <button type="button" className="btn btn-quiet" onClick={() => save(slots)}>Try again</button>
+          <button type="button" className="btn btn-small btn-quiet" onClick={() => save(slots)}>Try again</button>
         )}
       </div>
 
       <div className="grid gap-2">
-        <p className="text-soft">
-          {arranging
-            ? picked === null
-              ? "Tap two goals of the same difficulty to swap them, or hold and drag."
-              : `Now tap another ${LAYOUT[picked]} to swap with it.`
-            : "Tap a square to add or edit a goal."}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <p className="text-soft">
+            {arranging
+              ? picked === null
+                ? "Tap two goals of the same difficulty to swap them, or hold and drag."
+                : `Now tap another ${LAYOUT[picked]} to swap with it.`
+              : "Tap a square to add or edit a goal."}
+          </p>
+          <span role="status" className={`${typeof saveState === "object" ? "text-bad" : "text-soft"}`}>
+            {saveState === "saving" ? "Saving…" : saveState === "saved" ? (filled > 0 && "Draft saved") : saveState.error}
+          </span>
+        </div>
         <DndContext id="card" sensors={sensors} onDragEnd={drop}>
-          <div className="grid grid-cols-5 gap-1">
+          <div className="board">
             {slots.map((goal, i) => (
               <Square key={i} index={i} goal={goal} arranging={arranging} picked={picked === i}
                 dimmed={picked !== null && !canSwap(picked, i)} onTap={() => tap(i)} />
@@ -154,7 +165,9 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Pr
         </DndContext>
       </div>
 
-      <section className="grid justify-items-start gap-3">
+      </div>
+
+      <section className="grid content-start justify-items-start gap-3">
         <h2>Lock your card</h2>
         {problems.length > 0 ? (
           <ul className="list-disc pl-5 text-soft">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -191,7 +204,7 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Pr
           </button>
         </Sheet>
       )}
-    </>
+    </div>
   );
 }
 
@@ -211,10 +224,10 @@ function Square({ index, goal, arranging, picked, dimmed, onTap }: SquareProps) 
       {...(arranging ? drag.listeners : {})}
       type="button" onClick={onTap} aria-label={label} aria-pressed={arranging ? picked : undefined}
       style={drag.isDragging ? { transform: `translate(${x}px, ${y}px) scale(1.06)`, zIndex: 10 } : undefined}
-      className={`square select-none ${goal ? "" : "border-dashed bg-transparent!"} ${
-        picked || canDrop ? "outline-3 outline-accent" : ""} ${dimmed ? "opacity-45" : ""} ${drag.isDragging ? "shadow-xl" : ""}`}
+      className={`square select-none ${goal ? "" : "border-2 border-dashed border-rule bg-transparent!"} ${
+        picked || canDrop ? "outline-3 outline-accent" : ""} ${dimmed ? "opacity-45" : ""} ${drag.isDragging ? "shadow-[var(--shadow-drag)]" : ""}`}
     >
-      <Ball difficulty={difficulty} />
+      <Pips difficulty={difficulty} />
       {goal ? <span className="square-text">{goal.text}</span> : <span aria-hidden className="m-auto text-xl text-soft">+</span>}
     </button>
   );

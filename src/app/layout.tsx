@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/figtree";
+import "@fontsource-variable/gabarito";
+import "@fontsource-variable/sofia-sans-condensed";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#dfe9f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1530" },
+    { media: "(prefers-color-scheme: light)", color: "#e6ebf3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c1428" },
   ],
 };
 

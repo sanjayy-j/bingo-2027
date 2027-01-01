@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Leaderboard } from "@/components/leaderboard";
+import { MiniBoard } from "@/components/mini-board";
 import { Shell } from "@/components/shell";
-import { getGroup, getResults, type Moment } from "@/lib/data";
+import { getBoards, getGroup, getResults, type Moment } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { lineName } from "@/lib/game/lines";
 import { verdict } from "@/lib/game/results";
@@ -26,36 +27,46 @@ export default async function ResultsPage({ params }: PageProps<"/g/[id]/results
   if (!(await getGroup(id)).isOver) redirect(`/g/${id}`);
   const results = await getResults(id);
   const { title, reason } = verdict(results.standings);
+  const boards = await getBoards(id, results.standings);
+  const winners = results.standings.filter((p) => p.place === 1).slice(0, 3);
   return (
-    <Shell back={{ href: `/g/${id}`, label: results.name }} live={id}>
-      <section className="ticket grid gap-2 text-center">
-        <p className="text-soft">Final result, {formatDate(results.endsAt)}</p>
-        <h1 className="text-balance [overflow-wrap:anywhere]">{title}</h1>
-        <p className="text-balance">{reason}</p>
+    <Shell wide back={{ href: `/g/${id}`, label: results.name }} live={id} nav={{ groupId: id }}>
+      <section className="grid items-center gap-5 bg-bar p-5 text-on-bar sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8 sm:p-8">
+        <div className="grid gap-2">
+          <p>Final result, {formatDate(results.endsAt)}</p>
+          <h1 className="text-5xl [overflow-wrap:anywhere] lg:text-7xl">{title}</h1>
+          <p className="text-lg text-balance">{reason}</p>
+        </div>
+        <div className="flex gap-3">
+          {winners.map((p) => <MiniBoard key={p.id} filled={boards.get(p.id)} className={winners.length === 1 ? "board-on-bar w-56" : "board-on-bar w-24 sm:w-32"} />)}
+        </div>
       </section>
 
-      <section className="ticket grid gap-3">
-        <h2>Final standings</h2>
-        <Leaderboard groupId={id} standings={results.standings} />
-      </section>
-
-      {results.moments.length > 0 && (
-        <section className="ticket grid gap-3">
-          <h2>Moments of the year</h2>
-          <dl className="grid gap-4">
-            {results.moments.map((m) => (
-              <div key={m.moment}>
-                <dt className="text-sm text-soft">{MOMENTS[m.moment]}</dt>
-                <dd className="[overflow-wrap:anywhere]">
-                  {describe(m)} <span className="text-soft">on {formatDate(m.at)}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section className="ticket grid gap-2 px-0 pb-0">
+          <h2 className="px-4">Final standings</h2>
+          <Leaderboard groupId={id} standings={results.standings} boards={boards} />
         </section>
-      )}
 
-      <Link href={`/g/${id}/activity`} className="justify-self-start py-2 font-semibold text-accent">See everything that happened</Link>
+        <div className="grid gap-4">
+          {results.moments.length > 0 && (
+            <section className="grid gap-4">
+              <h2>Moments of the year</h2>
+              <dl className="grid gap-4">
+                {results.moments.map((m) => (
+                  <div key={m.moment}>
+                    <dt className="font-display text-lg font-bold">{MOMENTS[m.moment]}</dt>
+                    <dd className="leading-snug [overflow-wrap:anywhere]">
+                      {describe(m)} <span className="text-soft">on {formatDate(m.at)}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <Link href={`/g/${id}/activity`} className="link justify-self-start py-2.5">See everything that happened</Link>
+        </div>
+      </div>
     </Shell>
   );
 }

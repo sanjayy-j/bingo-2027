@@ -13,12 +13,16 @@ export default async function PlayerPage({ params }: PageProps<"/g/[id]/player/[
   const card = await getPlayerCard(id, player);
   if (card.isMine) redirect(`/g/${id}/card`);
   return (
-    <Shell back={{ href: `/g/${id}`, label: card.groupName }} live={id}>
-      <h1 className="[overflow-wrap:anywhere]">{card.playerName}’s card</h1>
+    <Shell wide={card.status === "locked"} back={{ href: `/g/${id}`, label: card.groupName }} live={id} nav={{ groupId: id }}>
       {card.status === "locked" ? (
-        <PlayCard groupId={id} card={card} />
+        <PlayCard groupId={id} card={card}>
+          <h1 className="text-xl [overflow-wrap:anywhere]">{card.playerName}’s card</h1>
+        </PlayCard>
       ) : (
-        <p>{card.playerName} has not locked a card yet. You can see the goals here once it is locked.</p>
+        <>
+          <h1 className="[overflow-wrap:anywhere]">{card.playerName}’s card</h1>
+          <p>{card.playerName} has not locked a card yet. You can see the goals here once it is locked.</p>
+        </>
       )}
     </Shell>
   );

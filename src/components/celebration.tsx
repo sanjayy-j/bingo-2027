@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { DIFFICULTIES } from "@/lib/game/card";
 import { COLOURS } from "./ball";
+import { Pattern } from "./pattern";
 
 const BALLS = Array.from({ length: 24 }, (_, i) => ({
   // Spread out by multiplying with numbers that share no factors, so it looks random.
@@ -10,7 +11,7 @@ const BALLS = Array.from({ length: 24 }, (_, i) => ({
   number: DIFFICULTIES[i % 5],
 }));
 
-/** Bingo balls falling over the page. It ignores taps and hides for people who prefer less motion. */
+/** Finished tiles falling over the page. It ignores taps and hides for people who prefer less motion. */
 export function FallingBalls() {
   return (
     <div aria-hidden className="falling-balls">
@@ -23,7 +24,7 @@ export function FallingBalls() {
             animationDelay: `${ball.delay}s`,
           } as CSSProperties}
         >
-          {ball.number}
+          <Pattern difficulty={ball.number} />
         </span>
       ))}
     </div>
