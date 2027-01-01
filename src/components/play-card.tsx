@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { addCounter, completeGoal, requestEdit, setProgress, undoGoal, updateProof } from "@/app/actions";
+import { addCounter, challengeGoal, completeGoal, requestEdit, setProgress, undoGoal, updateProof } from "@/app/actions";
 import type { PlayedGoal, PlayerCard } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
-import { MAX_GOAL_LENGTH, MAX_TARGET } from "@/lib/game/card";
+import { MAX_GOAL_LENGTH, MAX_REASON_LENGTH, MAX_TARGET } from "@/lib/game/card";
 import { ActionForm } from "./action-form";
 import { Ball } from "./ball";
 import { ProofFields } from "./proof-fields";
+import { ProofPhoto } from "./proof-photo";
 import { Sheet } from "./sheet";
 
 const number = (n: number) => n.toLocaleString("en-IN");
@@ -36,7 +37,12 @@ export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard 
           >
             <span className="flex w-full items-center justify-between">
               <Ball difficulty={goal.difficulty} />
-              {goal.completedAt && <span className="square-tick"><span aria-hidden>✓</span><span className="sr-only">Done{inLine.has(goal.position) && ", in a finished line"}</span></span>}
+              {goal.completedAt && (
+                <span className="square-tick">
+                  <span aria-hidden>{goal.challenge === "open" ? "?" : "✓"}</span>
+                  <span className="sr-only">Done{inLine.has(goal.position) && ", in a finished line"}{goal.challenge === "open" && ", challenged"}</span>
+                </span>
+              )}
             </span>
             <span className="square-text">{goal.text ?? "Private"}</span>
             {goal.target && !goal.completedAt && (
@@ -55,8 +61,12 @@ export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard 
           {open.isPrivate && card.isMine && <p className="text-soft">Private. Your friends see only its difficulty and whether it is done.</p>}
           {open.completedAt && <p className="font-semibold text-good">Done on {formatDate(open.completedAt)}</p>}
           {open.note && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{open.note}</p>}
-          {open.photo && <Proof path={open.photo} goal={open.text} />}
+          {open.photo && <ProofPhoto path={open.photo} goal={open.text} />}
+          {open.challenge === "open" && (
+            <p><Link href={`/g/${groupId}/challenges`} className="font-semibold text-accent">This goal has been challenged</Link>. It counts until the group decides.</p>
+          )}
           {card.isMine && !card.isOver && <Changes groupId={groupId} goal={open} />}
+          {!card.isMine && !card.isOver && open.completedAt && open.challenge !== "open" && <FriendOptions groupId={groupId} goal={open} />}
         </Sheet>
       )}
     </>
@@ -72,12 +82,23 @@ function Counter({ progress, target }: { progress: number; target: number }) {
   );
 }
 
-function Proof({ path, goal }: { path: string; goal: string | null }) {
+/** What a friend can do about a finished goal. */
+function FriendOptions({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
+  if (goal.challenge === "accepted") return <p className="text-soft">Your group has accepted this goal.</p>;
   return (
-    <a href={`/proof/${path}`} target="_blank" rel="noreferrer">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a private photo, opened with a signed link */}
-      <img src={`/proof/${path}`} alt={`Proof photo${goal ? ` for “${goal}”` : ""}`} className="max-h-96 w-full rounded-lg bg-page object-contain" />
-    </a>
+    <details>
+      <summary className="py-2 font-semibold text-accent">Challenge this goal</summary>
+      <ActionForm action={challengeGoal} className="mt-2 grid gap-3">
+        <input type="hidden" name="group" value={groupId} />
+        <input type="hidden" name="goal" value={goal.id} />
+        <label className="grid gap-1.5 font-medium">
+          What do you want to ask?
+          <textarea className="field font-normal" name="reason" rows={2} required maxLength={MAX_REASON_LENGTH} />
+        </label>
+        <p className="text-soft">This counts as your vote to reject it. Everyone else in the group votes too.</p>
+        <button className="btn justify-self-start">Send challenge</button>
+      </ActionForm>
+    </details>
   );
 }
 

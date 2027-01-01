@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { CopyLink } from "@/components/copy-link";
 import { Leaderboard } from "@/components/leaderboard";
 import { Shell } from "@/components/shell";
-import { getGroup, getLeaderboard } from "@/lib/data";
+import { getChallenges, getGroup, getLeaderboard } from "@/lib/data";
 import { formatDate, toDateInput } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -16,7 +16,9 @@ const BUTTON = { none: "Start your card", draft: "Finish your card", locked: "Se
 export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
   await requireUser();
   const { id } = await params;
-  const [group, standings] = await Promise.all([getGroup(id), getLeaderboard(id)]);
+  const [group, standings, challenges] = await Promise.all([getGroup(id), getLeaderboard(id), getChallenges(id)]);
+  const toVoteOn = challenges.filter((c) => c.status === "open" && !c.isMyGoal && c.myVote === null).length;
+  const againstMe = challenges.filter((c) => c.status === "open" && c.isMyGoal).length;
   const me = group.members.find((m) => m.isMe)!;
 
   return (
@@ -32,6 +34,14 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
       {group.requestsToAnswer > 0 && (
         <Link href={`/g/${group.id}/requests`} className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-[#16213a]">
           {group.requestsToAnswer === 1 ? "1 edit needs" : `${group.requestsToAnswer} edits need`} your answer
+        </Link>
+      )}
+
+      {toVoteOn + againstMe > 0 && (
+        <Link href={`/g/${group.id}/challenges`} className="rounded-lg bg-ball-4 px-4 py-3 font-semibold text-[#16213a]">
+          {toVoteOn > 0
+            ? `${toVoteOn === 1 ? "1 challenge needs" : `${toVoteOn} challenges need`} your vote`
+            : againstMe === 1 ? "One of your goals has been challenged" : `${againstMe} of your goals have been challenged`}
         </Link>
       )}
 
@@ -51,9 +61,10 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         {group.members.length < 10 && <CopyLink path={`/join/${group.inviteCode}`} />}
       </section>
 
-      <Link href={`/g/${group.id}/requests`} className="justify-self-start py-2 font-semibold text-accent">
-        Edits to locked cards
-      </Link>
+      <nav aria-label="More" className="flex flex-wrap gap-x-6">
+        <Link href={`/g/${group.id}/challenges`} className="py-2 font-semibold text-accent">Challenges</Link>
+        <Link href={`/g/${group.id}/requests`} className="py-2 font-semibold text-accent">Edits to locked cards</Link>
+      </nav>
 
       {group.isOwner && (
         <details>

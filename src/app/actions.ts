@@ -164,6 +164,28 @@ export async function answerRequest(_: Result, form: FormData): Promise<Result> 
   return fail(error);
 }
 
+export async function challengeGoal(_: Result, form: FormData): Promise<Result> {
+  const group = String(form.get("group") ?? "");
+  const { error } = await change("challenge_goal", {
+    p_goal: String(form.get("goal") ?? ""),
+    p_reason: String(form.get("reason") ?? "").replaceAll("\r\n", "\n"),
+  });
+  if (error) return { error };
+  revalidatePath(`/g/${group}`, "layout");
+  redirect(`/g/${group}/challenges`);
+}
+
+export async function answerChallenge(_: Result, form: FormData): Promise<Result> {
+  const answer = form.get("answer");
+  const p_challenge = String(form.get("challenge") ?? "");
+  const { error } =
+    answer === "withdraw"
+      ? await change("withdraw_challenge", { p_challenge })
+      : await change("vote_on_challenge", { p_challenge, p_accept: answer === "accept" });
+  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  return fail(error);
+}
+
 export async function saveProfile(_: Result, form: FormData): Promise<Result> {
   const { error } = await change("set_display_name", { p_name: String(form.get("name") ?? "") });
   revalidatePath("/", "layout");
