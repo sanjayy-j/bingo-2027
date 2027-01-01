@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createGroup, lockSampleCard, signIn } from "./helpers";
+import { createGroup, joinAs, lockSampleCard, shot, signIn } from "./helpers";
 
 async function complete(page: Page, goal: string) {
   await page.getByRole("button", { name: goal }).click();
@@ -44,4 +44,39 @@ test("people who prefer less motion get the message without the movement", async
   await finishTopRow(asha);
   await expect(asha.getByText("Bingo! You finished row 1.")).toBeVisible();
   await expect(asha.locator(".falling-balls")).toBeHidden();
+});
+
+// Last in this file, because it ends every demo game.
+test("the results page opens when the game ends, and cards become read-only", async ({ browser }) => {
+  const asha = await signIn(browser, "Asha");
+  const groupUrl = await createGroup(asha, "Finale");
+  const ben = await joinAs(browser, "Ben", asha);
+  await lockSampleCard(asha);
+  await finishTopRow(asha);
+  await expect(asha.getByText(/^Bingo!/)).toBeVisible();
+  await lockSampleCard(ben);
+  await complete(ben, "Send a postcard");
+  await expect(ben.getByText(/^Done on/)).toBeVisible();
+
+  // The page does not exist for players before the end.
+  await ben.goto(`${groupUrl}/results`);
+  await expect(ben.getByRole("link", { name: "See your card" })).toBeVisible();
+  await expect(ben.getByRole("link", { name: "See the final results" })).toHaveCount(0);
+
+  await ben.request.post("http://localhost:54329/demo/end-games");
+  // An open page notices by itself.
+  await ben.getByRole("link", { name: "See the final results" }).click({ timeout: 20_000 });
+  await expect(ben.getByRole("heading", { name: "Asha wins!" })).toBeVisible();
+  await expect(ben.getByText("With 1 line and 13 points.")).toBeVisible();
+  await expect(ben.getByText(/^Asha finished row 1/)).toBeVisible();
+  expect(await ben.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await shot(ben, "results");
+
+  await ben.goto(`${groupUrl}/card`);
+  await expect(ben.getByText("The game has ended, so this card is final.")).toBeVisible();
+  await ben.getByRole("button", { name: "Send a postcard" }).click();
+  await expect(ben.getByRole("dialog").getByRole("button")).toHaveCount(1);
+  await ben.goto(groupUrl);
+  await expect(ben.getByText(/^The game ended on/)).toBeVisible();
+  await expect(ben.getByRole("button", { name: "Share invite link" })).toHaveCount(0);
 });

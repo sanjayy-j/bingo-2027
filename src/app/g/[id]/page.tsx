@@ -29,18 +29,18 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
       <div className="grid gap-2">
         <h1>{group.name}</h1>
         <p className="text-soft">
-          {me.cardStatus !== "locked" && `Lock your card by ${formatDate(group.lockDeadline)}. `}
-          The game ends on {formatDate(group.endsAt)}.
+          {me.cardStatus !== "locked" && !group.isOver && `Lock your card by ${formatDate(group.lockDeadline)}. `}
+          The game {group.isOver ? "ended" : "ends"} on {formatDate(group.endsAt)}.
         </p>
       </div>
 
-      {group.requestsToAnswer > 0 && (
+      {group.requestsToAnswer > 0 && !group.isOver && (
         <Link href={`/g/${group.id}/requests`} className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-[#16213a]">
           {group.requestsToAnswer === 1 ? "1 edit needs" : `${group.requestsToAnswer} edits need`} your answer
         </Link>
       )}
 
-      {toVoteOn + againstMe > 0 && (
+      {toVoteOn + againstMe > 0 && !group.isOver && (
         <Link href={`/g/${group.id}/challenges`} className="rounded-lg bg-ball-4 px-4 py-3 font-semibold text-[#16213a]">
           {toVoteOn > 0
             ? `${toVoteOn === 1 ? "1 challenge needs" : `${toVoteOn} challenges need`} your vote`
@@ -48,7 +48,12 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         </Link>
       )}
 
-      <Link href={`/g/${group.id}/card`} className="btn justify-self-start">{BUTTON[me.cardStatus]}</Link>
+      <div className="flex flex-wrap gap-2">
+        {group.isOver && <Link href={`/g/${group.id}/results`} className="btn">See the final results</Link>}
+        {(!group.isOver || me.cardStatus === "locked") && (
+          <Link href={`/g/${group.id}/card`} className={`btn ${group.isOver ? "btn-quiet" : ""}`}>{BUTTON[me.cardStatus]}</Link>
+        )}
+      </div>
 
       <section className="ticket grid gap-3">
         <h2>Leaderboard</h2>
@@ -61,7 +66,7 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
             <li>Then whoever reached their number of lines first.</li>
           </ol>
         </details>
-        {group.members.length < 10 && <CopyLink path={`/join/${group.inviteCode}`} />}
+        {group.members.length < 10 && !group.isOver && <CopyLink path={`/join/${group.inviteCode}`} />}
       </section>
 
       {activity.length > 0 && (
@@ -77,7 +82,7 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         <Link href={`/g/${group.id}/requests`} className="py-2 font-semibold text-accent">Edits to locked cards</Link>
       </nav>
 
-      {group.isOwner && (
+      {group.isOwner && !group.isOver && (
         <details>
           <summary className="py-2 font-semibold text-accent">Change the locking deadline</summary>
           <ActionForm action={setDeadline} className="mt-2 grid justify-items-start gap-3">

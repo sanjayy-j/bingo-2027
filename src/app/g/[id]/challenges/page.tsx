@@ -47,7 +47,6 @@ export default async function ChallengesPage({ params }: PageProps<"/g/[id]/chal
   await requireUser();
   const { id } = await params;
   const [group, challenges] = await Promise.all([getGroup(id), getChallenges(id)]);
-  const isOver = new Date(group.endsAt) < new Date();
   return (
     <Shell back={{ href: `/g/${id}`, label: group.name }} live={id}>
       <div className="grid gap-2">
@@ -76,7 +75,7 @@ export default async function ChallengesPage({ params }: PageProps<"/g/[id]/chal
               {c.rejects} to reject, {c.accepts} to accept.
               {c.status === "open" && ` It stops counting at ${majority(c.voters)} to reject.`}
             </p>
-            {c.status === "open" && !isOver && <Answer group={id} challenge={c} />}
+            {c.status === "open" && !group.isOver && <Answer group={id} challenge={c} />}
           </li>
         ))}
       </ul>

@@ -14,6 +14,7 @@ export type GroupOverview = {
   lockDeadline: string;
   endsAt: string;
   isOwner: boolean;
+  isOver: boolean;
   requestsToAnswer: number;
   members: { id: string; displayName: string; isMe: boolean; cardStatus: CardStatus }[];
 };
@@ -132,6 +133,19 @@ export type Activity = {
   reactions: { emoji: string; count: number; mine: boolean }[];
 };
 
+export type Moment = {
+  moment: "first-goal" | "first-line" | "favourite";
+  kind: "goal" | "line";
+  slot: number;
+  at: string;
+  playerName: string;
+  isMe: boolean;
+  text: string | null;
+  reactions: number | null;
+};
+
+export type Results = { name: string; endsAt: string; standings: Standing[]; moments: Moment[] };
+
 export type InvitePreview = { groupId: string; name: string; memberCount: number; isMember: boolean };
 
 const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -152,7 +166,12 @@ async function readGroup<T>(name: string, groupId: string): Promise<T> {
 
 export const getProfile = () => read<{ id: string; displayName: string }>("my_profile");
 export const getGroups = () => read<GroupSummary[]>("my_groups");
-export const getGroup = (id: string) => readGroup<GroupOverview>("group_overview", id);
+export async function getGroup(id: string): Promise<GroupOverview> {
+  const group = await readGroup<Omit<GroupOverview, "isOver">>("group_overview", id);
+  return { ...group, isOver: new Date(group.endsAt) < new Date() };
+}
+/** Only available once the game is over. */
+export const getResults = (id: string) => readGroup<Results>("group_results", id);
 export const getMyCard = (id: string) => readGroup<MyCard>("my_card", id);
 export const getLeaderboard = (id: string) => readGroup<Standing[]>("leaderboard", id);
 /** A locked card, your own unless another player is given. */

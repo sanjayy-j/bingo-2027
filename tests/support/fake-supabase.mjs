@@ -86,6 +86,11 @@ export async function startFakeSupabase(port) {
     const isJson = request.headers["content-type"]?.startsWith("application/json");
     const body = isJson && raw.length ? JSON.parse(raw.toString()) : {};
 
+    // Ends every demo game, to try the results page.
+    if (url.pathname === "/demo/end-games" && request.method === "POST") {
+      await db.raw.exec("update public.groups set lock_deadline = now() - interval '1 minute', ends_at = now() - interval '1 second'");
+      return json(200, { ended: true });
+    }
     if (url.pathname === "/auth/v1/authorize") {
       const back = new URL(url.searchParams.get("redirect_to"));
       if (!["localhost", "127.0.0.1"].includes(back.hostname)) return json(400, { message: "Local addresses only" });
