@@ -21,11 +21,18 @@ export async function uploadProof(group: string, goal: string, file: FormDataEnt
   return error ? { path: null, error: "The photo did not upload. Try again." } : { path, error: null };
 }
 
-/** Deletes photos of a goal that it no longer uses. The database keeps the current one. */
-export async function removeUnusedProof(group: string, goal: string) {
+/**
+ * Deletes photos of a goal that it no longer uses. The database keeps the current one.
+ * A shared card may have photos under each of its groups.
+ */
+export async function removeUnusedProof(goal: string) {
+  const supabase = await createClient();
+  const { data: folders } = await supabase.rpc("proof_folders", { p_goal: goal });
   const store = await photos();
-  const { data } = await store.list(`${group}/${goal}`);
-  if (data?.length) await store.remove(data.map((file) => `${group}/${goal}/${file.name}`));
+  await Promise.all(((folders ?? []) as string[]).map(async (folder) => {
+    const { data } = await store.list(folder);
+    if (data?.length) await store.remove(data.map((file) => `${folder}/${file.name}`));
+  }));
 }
 
 /** A link that opens one photo for a minute, or null if this player may not see it. */

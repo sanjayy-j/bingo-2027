@@ -1,7 +1,7 @@
+import { list } from "../text";
+
 type Player = { displayName: string; place: number | null; lines: number; difficulty: number; goalsDone: number };
 
-const list = (names: string[]) =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 /** Who won and why. Standings must be in order, as the database returns them. */

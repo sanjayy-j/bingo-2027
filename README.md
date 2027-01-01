@@ -26,6 +26,7 @@ Live site: https://bingo-2027-pearl.vercel.app
 - Friends' cards, read-only, once they are locked
 - A short celebration when a line is finished, without movement for people who prefer less
 - A final results page when the game ends. Cards are read-only after that.
+- One card in several groups, so a goal is marked as done only once
 - Up to 2 private goals on each card. Friends see only their difficulty and whether they are done.
 - Light and dark colours
 
@@ -53,7 +54,7 @@ flowchart LR
   Auth --> Site
 ```
 
-Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Lines and places are worked out from the stored goals on every visit, so the browser never sends a score. Row Level Security limits what each player can read.
+Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Lines and places are worked out from the stored goals on every visit, so the browser never sends a score. Each membership of a group points to a card, which is how several groups can share one. Row Level Security limits what each player can read.
 
 Proof photos are in a private storage bucket. The page shrinks each photo before sending it, which also removes its location, and friends open it through a signed link that lasts a minute. Open pages ask for a short fingerprint of the group every 10 seconds and reload their data only when it changes.
 
@@ -83,7 +84,7 @@ Supabase's free plan keeps no backups, so a GitHub Actions workflow saves an enc
 
 To check it, open Actions, Weekly backup and choose Run workflow. GitHub switches off scheduled workflows after 60 days without a commit and emails you first. The same page turns them on again.
 
-To restore into a new, empty project, create the tables with `npx supabase db push --remote`, download the backup and run:
+To restore into a new, empty project, check out the version of this repository from the day of the backup, create its tables with `npx supabase db push --remote`, download the backup and run:
 
 ```bash
 gpg --decrypt bingo-backup-<date>.sql.gz.gpg | gunzip > private/restore.sql

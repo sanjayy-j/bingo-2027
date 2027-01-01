@@ -26,7 +26,7 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
     <Shell back={{ href: `/g/${id}`, label: group.name }} live={id}>
       <div className="grid gap-2">
         <h1>Edits to locked cards</h1>
-        <p className="text-soft">Every other player has to approve an edit. One rejection stops it.</p>
+        <p className="text-soft">Every other player has to approve an edit, in every group that uses the card. One rejection stops it.</p>
       </div>
       {requests.length === 0 && <p>No one has asked for an edit yet.</p>}
       <ul className="grid gap-4">
