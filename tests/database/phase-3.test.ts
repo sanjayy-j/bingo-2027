@@ -251,3 +251,90 @@ describe("challenges", () => {
     expect(await list(ASHA)).toMatchObject([{ text: "Visit a museum", note: "Went on Sunday" }]);
   });
 });
+
+describe("activity", () => {
+  const feed = (viewer = BEN, p_limit = 50) => db.call(viewer, "group_activity", { p_group: group, p_limit });
+  const react = async (player: string, kind: string, slot: number, emoji = "🎉") => {
+    const { cardId } = (await feed(ASHA))[0];
+    return db.call(player, "react", { p_card: cardId, p_kind: kind, p_slot: slot, p_emoji: emoji });
+  };
+  const kinds = async () => (await feed()).map((e: { kind: string; slot: number }) => `${e.kind} ${e.slot}`);
+
+  it("lists goals, lines and locked cards, newest first", async () => {
+    for (const position of [0, 1, 2, 3, 4]) await complete(ASHA, position);
+    expect(await kinds()).toEqual(["line 0", "goal 4", "goal 3", "goal 2", "goal 1", "goal 0", "card 0"]);
+    expect(await feed(BEN, 2)).toHaveLength(2);
+    await undo(ASHA, 2);
+    expect(await kinds()).toEqual(["goal 4", "goal 3", "goal 1", "goal 0", "card 0"]);
+  });
+
+  it("hides the words of private goals from friends", async () => {
+    await db.raw.query("update public.goals set is_private = true where position = 4");
+    await complete(ASHA, 4, "A secret");
+    expect((await feed(BEN))[0]).toMatchObject({ kind: "goal", isPrivate: true, text: null, note: null, photo: null });
+    expect((await feed(ASHA))[0]).toMatchObject({ text: "Visit a museum", note: "A secret" });
+  });
+
+  it("adds a reaction and takes it back", async () => {
+    await complete(ASHA, 4);
+    await react(BEN, "goal", 4);
+    await react(CHEN, "goal", 4);
+    await react(CHEN, "goal", 4, "🔥");
+    expect((await feed(BEN))[0].reactions).toEqual(
+      expect.arrayContaining([{ emoji: "🎉", count: 2, mine: true }, { emoji: "🔥", count: 1, mine: false }]),
+    );
+    await react(BEN, "goal", 4);
+    expect((await feed(BEN))[0].reactions).toContainEqual({ emoji: "🎉", count: 1, mine: false });
+  });
+
+  it("forgets reactions when the goal is undone", async () => {
+    for (const position of [0, 1, 2, 3, 4]) await complete(ASHA, position);
+    await react(BEN, "line", 0);
+    await react(BEN, "goal", 4);
+    await react(BEN, "goal", 0);
+    await undo(ASHA, 4);
+    await complete(ASHA, 4);
+    const events = await feed();
+    expect(events.slice(0, 2).map((e: { reactions: object[] }) => e.reactions)).toEqual([[], []]);
+    expect(events.at(-2).reactions).toHaveLength(1);
+  });
+
+  it("refuses other emoji, missing events and outsiders", async () => {
+    await complete(ASHA, 4);
+    await expect(react(BEN, "goal", 4, "💩")).rejects.toThrow("five reactions");
+    await expect(react(BEN, "goal", 5)).rejects.toThrow("no longer counts");
+    await expect(react(BEN, "card", 0)).rejects.toThrow("no longer counts");
+    await expect(react(OUTSIDER, "goal", 4)).rejects.toThrow("not in its group");
+    for (const fn of ["group_activity", "group_version"])
+      await expect(db.call(OUTSIDER, fn, { p_group: group })).rejects.toThrow("not in it");
+    await expect(db.as(BEN, "select * from public.reactions")).rejects.toThrow("permission denied");
+  });
+
+  it("changes the version for everything friends can see, and for nothing else", async () => {
+    let last = await db.call(BEN, "group_version", { p_group: group });
+    const changed = async () => {
+      const now = await db.call(BEN, "group_version", { p_group: group });
+      const different = now !== last;
+      last = now;
+      return different;
+    };
+    expect(await changed()).toBe(false);
+    await complete(ASHA, 4);
+    expect(await changed()).toBe(true);
+    await react(CHEN, "goal", 4);
+    expect(await changed()).toBe(true);
+    await db.call(BEN, "challenge_goal", { p_goal: await idAt(ASHA, 4), p_reason: "Really?" });
+    expect(await changed()).toBe(true);
+    await db.call(ASHA, "add_counter", { p_goal: await idAt(ASHA, 14), p_target: 6 });
+    expect(await changed()).toBe(true);
+    await db.call(ASHA, "request_goal_edit", { p_goal: await idAt(ASHA, 5), p_text: "New words", p_target: null });
+    expect(await changed()).toBe(true);
+    await db.call(CHEN, "set_display_name", { p_name: "Chen L" });
+    expect(await changed()).toBe(true);
+    // A private goal's progress is not a friend's business.
+    await db.raw.query("update public.goals set is_private = true where position = 14");
+    await changed();
+    await db.call(ASHA, "set_progress", { p_goal: await idAt(ASHA, 14), p_progress: 2 });
+    expect(await changed()).toBe(false);
+  });
+});
