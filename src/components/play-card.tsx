@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { addCounter, challengeGoal, completeGoal, requestEdit, undoGoal, updateProof } from "@/app/actions";
+import { addCounter, challengeGoal, completeGoal, hideGoal, requestEdit, undoGoal, updateProof } from "@/app/actions";
 import type { PlayedGoal, PlayerCard } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
-import { MAX_GOAL_LENGTH, MAX_REASON_LENGTH } from "@/lib/game/card";
+import { fullGroups, MAX_GOAL_LENGTH, MAX_REASON_LENGTH } from "@/lib/game/card";
+import { list } from "@/lib/text";
 import { celebration, closestGoal, lineName } from "@/lib/game/lines";
 import { ActionForm } from "./action-form";
 import { COLOURS, Pips } from "./ball";
 import { FallingBalls } from "./celebration";
 import { CounterFields } from "./counter-fields";
 import { GoalBand } from "./goal-band";
+import { HideFields } from "./hide-fields";
 import { Pattern } from "./pattern";
 import { Progress, ProgressForm } from "./progress";
 import { ProofFields } from "./proof-fields";
@@ -127,6 +129,11 @@ export function PlayCard({ groupId, card, children }: Props) {
           </GoalBand>
           <Progress goal={open} />
           {open.isPrivate && card.isMine && <p className="text-soft">Private. Your friends see only its difficulty and whether it is done.</p>}
+          {open.hiddenFrom.length > 0 && (
+            <p className="text-soft [overflow-wrap:anywhere]">
+              Hidden from {list(card.groups.filter((g) => open.hiddenFrom.includes(g.id)).map((g) => g.name))}. People there see only its difficulty and whether it is done.
+            </p>
+          )}
           {open.completedAt && <p className="font-semibold text-good">Done on {formatDate(open.completedAt)}</p>}
           {open.note && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{open.note}</p>}
           {open.photo && <ProofPhoto path={open.photo} goal={open.text} />}
@@ -134,10 +141,27 @@ export function PlayCard({ groupId, card, children }: Props) {
             <p><Link href={`/g/${open.challengeGroupId ?? groupId}/challenges`} className="link">This goal has been challenged</Link>. It counts until the group decides.</p>
           )}
           {card.isMine && !card.isOver && <Changes groupId={groupId} goal={open} />}
+          {card.isMine && !card.isOver && !open.hasPendingEdit && open.challenge !== "open" && <Hide goal={open} card={card} />}
           {!card.isMine && !card.isOver && open.completedAt && open.challenge !== "open" && <FriendOptions groupId={groupId} goal={open} />}
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Changes who can read a goal, even after it is locked or done. */
+function Hide({ goal, card }: { goal: PlayedGoal; card: PlayerCard }) {
+  const full = fullGroups(card.groups.map((g) => g.id), card.goals.filter((g) => g.id !== goal.id));
+  return (
+    <details>
+      <summary className="font-semibold">Choose who can read this goal</summary>
+      <ActionForm key={`${goal.isPrivate}${goal.hiddenFrom}`} action={hideGoal} className="mt-2 grid gap-3">
+        <input type="hidden" name="goal" value={goal.id} />
+        <HideFields groups={card.groups} full={full} isPrivate={goal.isPrivate} hiddenFrom={goal.hiddenFrom} />
+        <p className="text-soft">Friends who cannot read it still see its difficulty and whether it is done. Anyone who has already read it may remember it.</p>
+        <button className="btn btn-quiet justify-self-start">Save</button>
+      </ActionForm>
+    </details>
   );
 }
 

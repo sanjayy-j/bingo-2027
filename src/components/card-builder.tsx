@@ -5,10 +5,12 @@ import {
 } from "@dnd-kit/core";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { lockCard, saveCard } from "@/app/actions";
+import type { GroupName } from "@/lib/data";
 import {
-  canSwap, countDifficulties, type Difficulty, DIFFICULTIES, type DraftGoal, LAYOUT, lockProblems, MAX_PRIVATE_GOALS,
+  canSwap, countDifficulties, type Difficulty, DIFFICULTIES, type DraftGoal, fullGroups, LAYOUT, lockProblems,
   placeGoals, REQUIRED, shuffle, type Slots, swap,
 } from "@/lib/game/card";
+import { list } from "@/lib/text";
 import { COLOURS, Pips } from "./ball";
 import { GoalSheet } from "./goal-sheet";
 import { PasteSheet } from "./paste-sheet";
@@ -16,9 +18,9 @@ import { Pattern } from "./pattern";
 import { Sheet } from "./sheet";
 
 type SaveState = "saved" | "saving" | { error: string };
-type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string; sharedBy: string | null; /** The heading of the page. */ children: ReactNode };
+type Props = { groupId: string; saved: Slots; leftOver: DraftGoal[]; deadline: string; /** Every group that uses this draft. */ groups: GroupName[]; /** The heading of the page. */ children: ReactNode };
 
-export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy, children }: Props) {
+export function CardBuilder({ groupId, saved, leftOver, deadline, groups, children }: Props) {
   const [slots, setSlots] = useState<Slots>(saved);
   const [arranging, setArranging] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
@@ -180,7 +182,7 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy, chil
       {typeof open === "number" && (
         <GoalSheet
           goal={current} difficulty={LAYOUT[open]}
-          canBePrivate={slots.filter((g) => g?.isPrivate).length < MAX_PRIVATE_GOALS}
+          groups={groups} full={fullGroups(groups.map((g) => g.id), slots.with(open, null))}
           onSave={(goal) => { update(slots.with(open, goal)); setOpen(null); }}
           onRemove={() => { update(slots.with(open, null)); setOpen(null); }}
           onClose={() => setOpen(null)}
@@ -197,7 +199,7 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy, chil
       {open === "lock" && (
         <Sheet title="Lock this card?" onClose={() => setOpen(null)}>
           <p>Your goals and their squares will be fixed for the year. To change a goal later, every other player must approve it.</p>
-          {sharedBy && <p className="[overflow-wrap:anywhere]">This locks it in {sharedBy}, and it stays shared for the rest of the game.</p>}
+          {groups.length > 1 && <p className="[overflow-wrap:anywhere]">This locks it in {list(groups.map((g) => g.name))}, and it stays shared for the rest of the game.</p>}
           <p role="alert" className="text-bad empty:hidden">{lockError}</p>
           <button type="button" className="btn justify-self-start" disabled={locking} onClick={lock}>
             {locking ? "Locking…" : "Lock card"}

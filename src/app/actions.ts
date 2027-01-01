@@ -73,7 +73,7 @@ export async function setDeadline(_: Result, form: FormData): Promise<Result> {
 export async function saveCard(group: string, slots: (DraftGoal | null)[]): Promise<Result> {
   const goals = slots.flatMap((goal, position) =>
     goal
-      ? [{ text: goal.text, difficulty: goal.difficulty, target: goal.target, times: goal.times, per: goal.per, isPrivate: goal.isPrivate, position }]
+      ? [{ text: goal.text, difficulty: goal.difficulty, target: goal.target, times: goal.times, per: goal.per, isPrivate: goal.isPrivate, hiddenFrom: goal.hiddenFrom, position }]
       : [],
   );
   return fail((await change("save_card", { p_group: group, p_goals: goals })).error);
@@ -143,6 +143,15 @@ export async function setProgress(_: Result, form: FormData): Promise<Result> {
   const progress = wholeNumber(form.get("next") ?? form.get("progress"));
   if (progress === null) return { error: "Use a whole number." };
   const { error } = await change("set_progress", { p_goal: String(form.get("goal") ?? ""), p_progress: progress });
+  revalidatePath("/", "layout");
+  return fail(error);
+}
+
+/** Changes who can read a goal on a locked card. */
+export async function hideGoal(_: Result, form: FormData): Promise<Result> {
+  const { error } = await change("hide_goal", {
+    p_goal: String(form.get("goal") ?? ""), p_everyone: form.get("private") === "on", p_groups: form.getAll("hidden").map(String),
+  });
   revalidatePath("/", "layout");
   return fail(error);
 }
