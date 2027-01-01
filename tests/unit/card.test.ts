@@ -8,7 +8,7 @@ import { sampleGoals, sampleList } from "../support/sample-goals.mjs";
 
 const full = sampleGoals as unknown as (DraftGoal & { position: number })[];
 const empty: Slots = LAYOUT.map(() => null);
-const goal = (text: string, difficulty: Difficulty): DraftGoal => ({ text, difficulty, target: null, isPrivate: false });
+const goal = (text: string, difficulty: Difficulty): DraftGoal => ({ text, difficulty, target: null, times: null, per: null, isPrivate: false });
 
 describe("the fixed layout", () => {
   const five = [0, 1, 2, 3, 4];
