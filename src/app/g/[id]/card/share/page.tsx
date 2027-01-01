@@ -4,7 +4,7 @@ import { shareCard } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { CardSummary } from "@/components/card-summary";
 import { Shell } from "@/components/shell";
-import { getMyCard, getMyCards } from "@/lib/data";
+import { getMyCard, getMyCards, getOwnSquares } from "@/lib/data";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Use a card you already have" };
@@ -15,6 +15,7 @@ export default async function ShareCardPage({ params }: PageProps<"/g/[id]/card/
   const [card, cards] = await Promise.all([getMyCard(id), getMyCards()]);
   const others = cards.filter((c) => !c.isOver && !c.groups.some((g) => g.id === id));
   if (card.status === "locked" || others.length === 0) redirect(`/g/${id}`);
+  const squares = await Promise.all(others.map(getOwnSquares));
   const replaces = card.goals.length > 0 && card.groups.length < 2;
   return (
     <Shell back={{ href: `/g/${id}`, label: card.groupName }}>
@@ -25,14 +26,14 @@ export default async function ShareCardPage({ params }: PageProps<"/g/[id]/card/
         </p>
       </div>
       {replaces && (
-        <p className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-tile-ink">
+        <p className="notice">
           This deletes your draft in {card.groupName}, which has {card.goals.length} {card.goals.length === 1 ? "goal" : "goals"}.
         </p>
       )}
       <ul className="grid gap-4">
-        {others.map((c) => (
+        {others.map((c, i) => (
           <li key={c.id} className="ticket grid gap-3">
-            <CardSummary card={c} />
+            <CardSummary card={c} squares={squares[i]} />
             <ActionForm action={shareCard}>
               <input type="hidden" name="group" value={id} />
               <input type="hidden" name="card" value={c.id} />
