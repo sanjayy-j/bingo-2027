@@ -110,6 +110,18 @@
   }
 }
 
+/* A finished line: its squares jump one after another while bingo balls fall. */
+.celebration {
+  padding: 0.75rem 1rem; border-radius: 0.625rem; background: var(--line);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; line-height: 1.2;
+}
+.square-wave { animation: jump 0.55s calc(var(--step) * 0.12s) cubic-bezier(0.3, 1.6, 0.5, 1) 2 both; }
+.falling-balls { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.falling-balls .ball { position: absolute; top: -3rem; width: 2.25rem; height: 2.25rem; animation: fall 2.4s ease-in both; }
+@keyframes jump { 50% { transform: translateY(-0.5rem) scale(1.06); } }
+@keyframes fall { to { transform: translate(var(--drift), calc(100dvh + 4rem)) rotate(540deg); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .falling-balls { display: none; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
