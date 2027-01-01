@@ -6,7 +6,7 @@ import { ActivityList } from "@/components/activity";
 import { CopyLink } from "@/components/copy-link";
 import { Leaderboard } from "@/components/leaderboard";
 import { Shell } from "@/components/shell";
-import { getActivity, getChallenges, getGroup, getLeaderboard, getMyCards } from "@/lib/data";
+import { getActivity, getBoards, getChallenges, getGroup, getLeaderboard, getMyCards } from "@/lib/data";
 import { formatDate, toDateInput } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -24,28 +24,33 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
   const againstMe = challenges.filter((c) => c.status === "open" && c.isMyGoal).length;
   const me = group.members.find((m) => m.isMe)!;
 
+  const boards = await getBoards(id, standings);
+
   return (
-    <Shell back={{ href: "/groups", label: "Groups" }} live={id}>
+    <Shell wide back={{ href: "/groups", label: "Groups" }} live={id} nav={{ groupId: id, current: "group" }}>
       <div className="grid gap-2">
-        <h1>{group.name}</h1>
+        <h1 className="text-5xl leading-none [overflow-wrap:anywhere]">{group.name}</h1>
         <p className="text-soft">
           {me.cardStatus !== "locked" && !group.isOver && `Lock your card by ${formatDate(group.lockDeadline)}. `}
           The game {group.isOver ? "ended" : "ends"} on {formatDate(group.endsAt)}.
         </p>
       </div>
 
-      {group.requestsToAnswer > 0 && !group.isOver && (
-        <Link href={`/g/${group.id}/requests`} className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-tile-ink">
-          {group.requestsToAnswer === 1 ? "1 edit needs" : `${group.requestsToAnswer} edits need`} your answer
-        </Link>
-      )}
-
-      {toVoteOn + againstMe > 0 && !group.isOver && (
-        <Link href={`/g/${group.id}/challenges`} className="rounded-lg bg-ball-4 px-4 py-3 font-semibold text-tile-ink">
-          {toVoteOn > 0
-            ? `${toVoteOn === 1 ? "1 challenge needs" : `${toVoteOn} challenges need`} your vote`
-            : againstMe === 1 ? "One of your goals has been challenged" : `${againstMe} of your goals have been challenged`}
-        </Link>
+      {!group.isOver && group.requestsToAnswer + toVoteOn + againstMe > 0 && (
+        <div className="grid gap-1">
+          {group.requestsToAnswer > 0 && (
+            <Link href={`/g/${group.id}/requests`} className="notice">
+              {group.requestsToAnswer === 1 ? "1 edit needs" : `${group.requestsToAnswer} edits need`} your answer
+            </Link>
+          )}
+          {toVoteOn + againstMe > 0 && (
+            <Link href={`/g/${group.id}/challenges`} className="notice">
+              {toVoteOn > 0
+                ? `${toVoteOn === 1 ? "1 challenge needs" : `${toVoteOn} challenges need`} your vote`
+                : againstMe === 1 ? "One of your goals has been challenged" : `${againstMe} of your goals have been challenged`}
+            </Link>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -58,49 +63,51 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         )}
       </div>
 
-      <section className="ticket grid gap-3">
-        <h2>Leaderboard</h2>
-        <Leaderboard groupId={group.id} standings={standings} />
-        <details>
-          <summary className="py-2 font-semibold text-accent">How places are decided</summary>
-          <ol className="mt-1 grid list-decimal gap-1 pl-5">
-            <li>Most finished lines.</li>
-            <li>Then most points. A finished goal is worth its difficulty, so a 4 gives 4 points.</li>
-            <li>Then whoever reached their number of lines first.</li>
-          </ol>
-        </details>
-        {group.members.length < 10 && !group.isOver && <CopyLink path={`/join/${group.inviteCode}`} />}
-      </section>
-
-      {activity.length > 0 && (
-        <section className="ticket grid gap-2">
-          <h2>Latest</h2>
-          <ActivityList groupId={group.id} items={activity} short />
-          <Link href={`/g/${group.id}/activity`} className="justify-self-start py-2 font-semibold text-accent">See all activity</Link>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section className="ticket grid gap-2 px-0">
+          <h2 className="px-4">Leaderboard</h2>
+          <Leaderboard groupId={group.id} standings={standings} boards={boards} />
+          <details className="px-4">
+            <summary className="font-semibold">How places are decided</summary>
+            <ol className="mb-2 grid list-decimal gap-1 pl-5">
+              <li>Most finished lines.</li>
+              <li>Then most points. A finished goal is worth its difficulty, so a 4 gives 4 points.</li>
+              <li>Then whoever reached their number of lines first.</li>
+            </ol>
+          </details>
+          {group.members.length < 10 && !group.isOver && <div className="px-4"><CopyLink path={`/join/${group.inviteCode}`} /></div>}
         </section>
-      )}
 
-      <nav aria-label="More" className="flex flex-wrap gap-x-6">
-        <Link href={`/g/${group.id}/challenges`} className="py-2 font-semibold text-accent">Challenges</Link>
-        <Link href={`/g/${group.id}/requests`} className="py-2 font-semibold text-accent">Edits to locked cards</Link>
-      </nav>
-
-      {group.isOwner && !group.isOver && (
-        <details>
-          <summary className="py-2 font-semibold text-accent">Change the locking deadline</summary>
-          <ActionForm action={setDeadline} className="mt-2 grid justify-items-start gap-3">
-            <input type="hidden" name="group" value={group.id} />
-            <label className="grid gap-1.5 font-medium">
-              Last day to lock a card
-              <input
-                key={group.lockDeadline} className="field font-normal" type="date" name="date" required
-                defaultValue={toDateInput(group.lockDeadline)} max={toDateInput(group.endsAt)}
-              />
-            </label>
-            <button className="btn btn-quiet">Save deadline</button>
-          </ActionForm>
-        </details>
-      )}
+        <div className="grid gap-6">
+          {activity.length > 0 && (
+            <section className="grid gap-1">
+              <h2>Latest</h2>
+              <ActivityList groupId={group.id} items={activity} short />
+              <Link href={`/g/${group.id}/activity`} className="link justify-self-start py-2.5">See all activity</Link>
+            </section>
+          )}
+          <section className="grid">
+            <h2 className="sr-only">More</h2>
+            <Link href={`/g/${group.id}/requests`} className="link justify-self-start py-2.5">Edits to locked cards</Link>
+            {group.isOwner && !group.isOver && (
+              <details>
+                <summary className="font-semibold">Change the locking deadline</summary>
+                <ActionForm action={setDeadline} className="mt-2 grid justify-items-start gap-3">
+                  <input type="hidden" name="group" value={group.id} />
+                  <label className="grid gap-1.5 font-medium">
+                    Last day to lock a card
+                    <input
+                      key={group.lockDeadline} className="field font-normal" type="date" name="date" required
+                      defaultValue={toDateInput(group.lockDeadline)} max={toDateInput(group.endsAt)}
+                    />
+                  </label>
+                  <button className="btn btn-quiet">Save deadline</button>
+                </ActionForm>
+              </details>
+            )}
+          </section>
+        </div>
+      </div>
     </Shell>
   );
 }
