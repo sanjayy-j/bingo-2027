@@ -30,7 +30,7 @@ test("a player finishes a line and undoes a goal", async ({ browser }) => {
   await asha.reload();
   await asha.getByRole("button", { name: "Visit a museum" }).click();
   const sheet = asha.getByRole("dialog");
-  await expect(sheet.getByText("Went on a rainy Sunday")).toBeVisible();
+  await expect(sheet.getByRole("paragraph").filter({ hasText: "Went on a rainy Sunday" })).toBeVisible();
   await sheet.getByText("Not done after all?").click();
   await sheet.getByRole("button", { name: "Undo this goal" }).click();
   await expect(sheet.getByRole("button", { name: "Mark as done" })).toBeVisible();
