@@ -36,6 +36,7 @@ export async function lockSampleCard(page: Page) {
 /** Signs another player in with the group's invite link. The host must be on the group's page. */
 export async function joinAs(browser: Browser, name: string, host: Page): Promise<Page> {
   await host.evaluate(() => Object.defineProperty(navigator, "share", {
+    configurable: true,
     value: async (data: { url: string }) => { document.title = data.url; },
   }));
   await host.getByRole("button", { name: "Share invite link" }).click();

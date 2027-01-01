@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createGroup, joinAs, lockSampleCard, signIn } from "./helpers";
+import { createGroup, joinAs, lockSampleCard, shot, signIn } from "./helpers";
 
 const PHOTO = "docs/screenshots/card-builder.png";
 
@@ -52,4 +52,46 @@ test("a player counts progress and adds a photo that only the group can open", a
   await sheet.getByRole("button", { name: "Undo this goal" }).click();
   await expect(sheet.getByRole("button", { name: "Mark as done" })).toBeVisible();
   expect((await asha.request.get(address)).status()).toBe(404);
+});
+
+test("friends challenge a goal and the group decides", async ({ browser }) => {
+  const asha = await signIn(browser, "Asha");
+  const groupUrl = await createGroup(asha, "Fair play");
+  const ben = await joinAs(browser, "Ben", asha);
+  const chen = await joinAs(browser, "Chen", asha);
+  await lockSampleCard(asha);
+  for (const goal of ["Visit a museum", "Send a postcard"]) {
+    await asha.getByRole("button", { name: goal }).click();
+    await asha.getByRole("button", { name: "Mark as done" }).click();
+    await expect(asha.getByText(/^Done on/)).toBeVisible();
+    await asha.getByRole("button", { name: "Close" }).click();
+  }
+
+  async function challenge(goal: string, reason: string) {
+    await ben.goto(groupUrl);
+    await ben.getByRole("link", { name: /Asha/ }).click();
+    await ben.getByRole("button", { name: goal }).click();
+    await ben.getByText("Challenge this goal").click();
+    await ben.getByLabel("What do you want to ask?").fill(reason);
+    await ben.getByRole("button", { name: "Send challenge" }).click();
+    await expect(ben.getByText("1 to reject, 0 to accept. It stops counting at 2 to reject.")).toBeVisible();
+  }
+
+  // Chen accepts the first one, so it keeps counting.
+  await challenge("Visit a museum", "Which museum was it?");
+  await asha.goto(groupUrl);
+  await expect(asha.getByRole("link", { name: "One of your goals has been challenged" })).toBeVisible();
+  await chen.goto(groupUrl);
+  await chen.getByRole("link", { name: "1 challenge needs your vote" }).click();
+  await shot(chen, "challenge");
+  await chen.getByRole("button", { name: "Accept goal" }).click();
+  await expect(chen.getByText("Accepted", { exact: true })).toBeVisible();
+
+  // Both reject the second one, so it stops counting.
+  await challenge("Send a postcard", "Who was it for?");
+  await chen.reload();
+  await chen.getByRole("button", { name: "Reject goal" }).click();
+  await expect(chen.getByText("Rejected", { exact: true })).toBeVisible();
+  await asha.goto(`${groupUrl}/card`);
+  await expect(asha.getByRole("status")).toHaveText("0 lines, 1 of 25 goals done");
 });
