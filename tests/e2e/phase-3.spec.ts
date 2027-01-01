@@ -100,12 +100,12 @@ test("a friend's open page updates by itself, and reactions show up", async ({ b
   const groupUrl = await createGroup(asha, "Live wires");
   const ben = await joinAs(browser, "Ben", asha);
   await lockSampleCard(asha);
-  await expect(ben.getByText("locked a card")).toBeVisible({ timeout: 20_000 });
+  await expect(ben.getByText("locked a card")).toBeVisible({ timeout: 45_000 });
 
   await asha.getByRole("button", { name: "Send a postcard" }).click();
   await asha.getByLabel("Note for your friends").fill("Posted from the hills");
   await asha.getByRole("button", { name: "Mark as done" }).click();
-  await expect(ben.getByText("finished “Send a postcard”")).toBeVisible({ timeout: 20_000 });
+  await expect(ben.getByText("finished “Send a postcard”")).toBeVisible({ timeout: 45_000 });
   await expect(ben.getByText("1 goal done, 1 point")).toBeVisible();
 
   await ben.getByRole("link", { name: "See all activity" }).click();

@@ -7,7 +7,7 @@ async function complete(page: Page, goal: string, note = "") {
   if (note) await sheet.getByLabel("Note for your friends").fill(note);
   await sheet.getByRole("button", { name: "Mark as done" }).click();
   // The panel closes by itself when the goal finishes a line.
-  await expect(sheet.getByText(/^Done on/).or(page.getByText(/^Bingo!/))).toBeVisible();
+  await expect(sheet.getByText(/^Done on/).or(page.getByText(/^Bingo!/)).first()).toBeVisible();
   if (await sheet.isVisible()) await sheet.getByRole("button", { name: "Close" }).click();
 }
 

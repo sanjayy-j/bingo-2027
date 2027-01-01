@@ -21,7 +21,7 @@ Live site: https://bingo-2027-pearl.vercel.app
 - Marking goals as done with an optional note and proof photo, and undoing them
 - Progress counters, such as 118 of 300, or 4 times a week for 13 weeks
 - Challenges: a goal keeps counting unless more than half of the other players reject it
-- An activity feed with emoji reactions, and open pages that update within about 10 seconds
+- An activity feed with emoji reactions, and open pages that update within about 30 seconds
 - A leaderboard that ranks finished lines, then points, then who got there first
 - Friends' cards, read-only, once they are locked
 - A short celebration when a line is finished, without movement for people who prefer less
@@ -56,7 +56,7 @@ flowchart LR
 
 Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Lines and places are worked out from the stored goals on every visit, so the browser never sends a score. Each membership of a group points to a card, which is how several groups can share one. Row Level Security limits what each player can read.
 
-Proof photos are in a private storage bucket. The page shrinks each photo before sending it, which also removes its location, and friends open it through a signed link that lasts a minute. Open pages ask for a short fingerprint of the group every 10 seconds and reload their data only when it changes.
+Proof photos are in a private storage bucket. The page shrinks each photo before sending it, which also removes its location, and friends open it through a signed link that lasts a minute. Open pages ask for a short fingerprint of the group every 30 seconds and reload their data only when it changes.
 
 Built with Next.js, TypeScript, Tailwind CSS, Supabase, Vitest and Playwright.
 

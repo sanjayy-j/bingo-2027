@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { addressOf } from "@/lib/address";
 import { endOfDayInIndia } from "@/lib/dates";
 import type { DraftGoal } from "@/lib/game/card";
 import { readCounter } from "@/lib/game/counter";
+import { GOOGLE_CALLBACK, GOOGLE_COOKIE, googleClient, startGoogleSignIn } from "@/lib/google";
 import { removeUnusedProof, uploadProof } from "@/lib/proof";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
@@ -29,16 +31,20 @@ const fail = (error: string | null): Result => (error ? { error } : null);
 
 export async function signIn(form: FormData) {
   const store = await cookies();
-  store.set("after-sign-in", safePath(form.get("next")?.toString()), {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/",
-  });
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const protocol = h.get("x-forwarded-proto") ?? "http";
+  const options = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600 } as const;
+  store.set("after-sign-in", safePath(form.get("next")?.toString()), { ...options, path: "/" });
+  const { host, origin } = addressOf(await headers());
+  const client = googleClient(host);
+  if (client) {
+    const { url, cookie } = startGoogleSignIn(client, `${origin}${GOOGLE_CALLBACK}`);
+    store.set(GOOGLE_COOKIE, cookie, { ...options, path: GOOGLE_CALLBACK });
+    redirect(url);
+  }
+  // Without its own Google settings, the site signs in through Supabase's address.
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${protocol}://${host}/auth/callback` },
+    options: { redirectTo: `${origin}/auth/callback` },
   });
   redirect(error || !data.url ? "/?problem=sign-in" : data.url);
 }
