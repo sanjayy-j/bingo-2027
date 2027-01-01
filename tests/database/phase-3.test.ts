@@ -163,3 +163,91 @@ describe("proof photos", () => {
     await expect(db.call(BEN, "update_proof", { p_goal, p_note: "Hi" })).rejects.toThrow("your own card");
   });
 });
+
+describe("challenges", () => {
+  const challenge = async (player: string, position = 4, p_reason = "Where is the photo?") =>
+    db.call(player, "challenge_goal", { p_goal: await idAt(ASHA, position), p_reason });
+  const list = (player: string) => db.call(player, "group_challenges", { p_group: group });
+  const vote = async (player: string, p_accept: boolean) =>
+    db.call(player, "vote_on_challenge", { p_challenge: (await list(player))[0].id, p_accept });
+  const isDone = async () => (await goalAt(ASHA, 4)).completedAt !== null;
+
+  beforeEach(async () => {
+    await complete(ASHA, 4, "Went on Sunday");
+  });
+
+  it("leave the goal counting until more than half of the others reject it", async () => {
+    await challenge(BEN);
+    expect(await list(ASHA)).toMatchObject([{ status: "open", rejects: 1, accepts: 0, voters: 2, isMyGoal: true, challengerName: "Ben" }]);
+    expect(await isDone()).toBe(true);
+    await vote(CHEN, false);
+    expect(await isDone()).toBe(false);
+    expect(await list(BEN)).toMatchObject([{ status: "rejected", rejects: 2, note: null }]);
+  });
+
+  it("end when a majority is no longer possible, and cannot be repeated", async () => {
+    await challenge(BEN);
+    await vote(CHEN, true);
+    expect(await list(ASHA)).toMatchObject([{ status: "accepted", note: "Went on Sunday" }]);
+    expect(await goalAt(ASHA, 4)).toMatchObject({ challenge: "accepted", note: "Went on Sunday" });
+    await expect(challenge(CHEN)).rejects.toThrow("already accepted");
+    await expect(vote(CHEN, false)).rejects.toThrow("already been settled");
+  });
+
+  it("need two of three others to reject in a group of four", async () => {
+    const { inviteCode } = await db.call(ASHA, "group_overview", { p_group: group });
+    await db.call(OUTSIDER, "join_group", { p_code: inviteCode });
+    await challenge(BEN);
+    await vote(CHEN, true);
+    expect((await list(ASHA))[0].status).toBe("open");
+    await vote(OUTSIDER, false);
+    expect(await isDone()).toBe(false);
+  });
+
+  it("let a voter change their mind, and the challenger withdraw", async () => {
+    await challenge(BEN);
+    const [{ id }] = await list(BEN);
+    await expect(db.call(CHEN, "withdraw_challenge", { p_challenge: id })).rejects.toThrow("Only the person");
+    await db.call(BEN, "withdraw_challenge", { p_challenge: id });
+    expect(await list(BEN)).toEqual([]);
+    await challenge(BEN);
+    await vote(BEN, true);
+    expect((await list(BEN))[0].status).toBe("accepted");
+  });
+
+  it("go away when the owner undoes the goal, and a later completion starts fresh", async () => {
+    await challenge(BEN);
+    await undo(ASHA, 4);
+    expect(await list(BEN)).toEqual([]);
+    await complete(ASHA, 4);
+    expect((await goalAt(ASHA, 4)).challenge).toBeNull();
+    await challenge(BEN);
+    await vote(CHEN, false);
+    await complete(ASHA, 4, "Here is proof");
+    expect(await list(BEN)).toMatchObject([{ status: "rejected", note: null }]);
+    await challenge(CHEN);
+  });
+
+  it("refuse the owner, outsiders, unfinished goals, empty reasons and repeats", async () => {
+    await expect(challenge(ASHA)).rejects.toThrow("your own goal");
+    await expect(challenge(OUTSIDER)).rejects.toThrow("not in its group");
+    await expect(challenge(BEN, 5)).rejects.toThrow("not marked as done");
+    await expect(challenge(BEN, 4, " \n ")).rejects.toThrow("Write a reason");
+    await challenge(BEN);
+    await expect(challenge(CHEN)).rejects.toThrow("already been challenged");
+    await expect(vote(ASHA, true)).rejects.toThrow("your own goal");
+    const [{ id }] = await list(BEN);
+    await expect(db.call(OUTSIDER, "vote_on_challenge", { p_challenge: id, p_accept: false })).rejects.toThrow("not in its group");
+    await expect(list(OUTSIDER)).rejects.toThrow("not in it");
+    await expect(db.as(BEN, "select * from public.challenges")).rejects.toThrow("permission denied");
+    await endGame();
+    await expect(vote(CHEN, false)).rejects.toThrow("game has ended");
+  });
+
+  it("do not show the words of a private goal", async () => {
+    await db.raw.query("update public.goals set is_private = true where position = 4");
+    await challenge(BEN);
+    expect(await list(BEN)).toMatchObject([{ isPrivate: true, text: null, note: null, photo: null }]);
+    expect(await list(ASHA)).toMatchObject([{ text: "Visit a museum", note: "Went on Sunday" }]);
+  });
+});

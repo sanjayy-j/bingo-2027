@@ -50,6 +50,8 @@ export type PlayedGoal = {
   /** Where the photo is stored. Open it at /proof/<photo>. */
   photo: string | null;
   hasPendingEdit: boolean;
+  /** About this completion. Missing if no one challenged it. */
+  challenge: "open" | "accepted" | null;
 };
 
 export type PlayerCard = {
@@ -91,6 +93,28 @@ export type EditRequest = {
   myVote: boolean | null;
 };
 
+export type Challenge = {
+  id: string;
+  status: "open" | "accepted" | "rejected";
+  reason: string;
+  createdAt: string;
+  challengerName: string;
+  isChallenger: boolean;
+  playerId: string;
+  playerName: string;
+  isMyGoal: boolean;
+  difficulty: Difficulty;
+  isPrivate: boolean;
+  text: string | null;
+  note: string | null;
+  photo: string | null;
+  accepts: number;
+  rejects: number;
+  /** Everyone except the owner of the goal. */
+  voters: number;
+  myVote: boolean | null;
+};
+
 export type InvitePreview = { groupId: string; name: string; memberCount: number; isMember: boolean };
 
 const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -120,4 +144,5 @@ export async function getPlayerCard(id: string, player?: string) {
   return read<PlayerCard>("player_card", { p_group: id, p_player: player ?? null });
 }
 export const getRequests = (id: string) => readGroup<EditRequest[]>("group_requests", id);
+export const getChallenges = (id: string) => readGroup<Challenge[]>("group_challenges", id);
 export const getInvite = (code: string) => read<InvitePreview | null>("invite_preview", { p_code: code });

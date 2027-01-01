@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <h2>What is stored</h2>
         <ul className="grid list-disc gap-1.5 pl-5">
           <li>From Google when you sign in: your name, your email address and the address of your profile picture.</li>
-          <li>From you: your groups, your goals, your progress, the dates, notes and proof photos of goals you finish, edits you ask for and your answers to other players’ edits.</li>
+          <li>From you: your groups, your goals, your progress, the dates, notes and proof photos of goals you finish, edits you ask for, challenges you make and your votes.</li>
           <li>Cookies that keep you signed in and remember your choice of colours. There are no tracking cookies.</li>
         </ul>
         <p>Photos are made smaller on your device before they are sent, which also removes hidden details such as where they were taken.</p>

@@ -1,5 +1,6 @@
 export const MAX_GOAL_LENGTH = 120;
 export const MAX_NOTE_LENGTH = 300;
+export const MAX_REASON_LENGTH = 300;
 export const MAX_PRIVATE_GOALS = 2;
 export const MAX_TARGET = 1_000_000;
 
