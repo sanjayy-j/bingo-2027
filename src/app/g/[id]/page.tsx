@@ -35,13 +35,13 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
       </div>
 
       {group.requestsToAnswer > 0 && !group.isOver && (
-        <Link href={`/g/${group.id}/requests`} className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-[#16213a]">
+        <Link href={`/g/${group.id}/requests`} className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-tile-ink">
           {group.requestsToAnswer === 1 ? "1 edit needs" : `${group.requestsToAnswer} edits need`} your answer
         </Link>
       )}
 
       {toVoteOn + againstMe > 0 && !group.isOver && (
-        <Link href={`/g/${group.id}/challenges`} className="rounded-lg bg-ball-4 px-4 py-3 font-semibold text-[#16213a]">
+        <Link href={`/g/${group.id}/challenges`} className="rounded-lg bg-ball-4 px-4 py-3 font-semibold text-tile-ink">
           {toVoteOn > 0
             ? `${toVoteOn === 1 ? "1 challenge needs" : `${toVoteOn} challenges need`} your vote`
             : againstMe === 1 ? "One of your goals has been challenged" : `${againstMe} of your goals have been challenged`}

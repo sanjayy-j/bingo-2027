@@ -25,7 +25,7 @@ export default async function ShareCardPage({ params }: PageProps<"/g/[id]/card/
         </p>
       </div>
       {replaces && (
-        <p className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-[#16213a]">
+        <p className="rounded-lg bg-ball-3 px-4 py-3 font-semibold text-tile-ink">
           This deletes your draft in {card.groupName}, which has {card.goals.length} {card.goals.length === 1 ? "goal" : "goals"}.
         </p>
       )}

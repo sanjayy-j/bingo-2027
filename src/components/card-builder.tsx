@@ -9,7 +9,7 @@ import {
   canSwap, countDifficulties, type Difficulty, DIFFICULTIES, type DraftGoal, LAYOUT, lockProblems, MAX_PRIVATE_GOALS,
   placeGoals, REQUIRED, shuffle, type Slots, swap,
 } from "@/lib/game/card";
-import { Ball } from "./ball";
+import { Ball, Pips } from "./ball";
 import { GoalSheet } from "./goal-sheet";
 import { PasteSheet } from "./paste-sheet";
 import { Sheet } from "./sheet";
@@ -95,7 +95,7 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Pr
   return (
     <>
       {leftOver.length > 0 && (
-        <div className="rounded-lg bg-ball-3 px-4 py-3 text-[#16213a]">
+        <div className="rounded-lg bg-ball-3 px-4 py-3 text-tile-ink">
           <p className="font-semibold">Some of your saved goals no longer fit</p>
           <p>Every card now has the same layout. Change the difficulty of these goals and add them again, or choose new ones:</p>
           <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
@@ -145,7 +145,7 @@ export function CardBuilder({ groupId, saved, leftOver, deadline, sharedBy }: Pr
             : "Tap a square to add or edit a goal."}
         </p>
         <DndContext id="card" sensors={sensors} onDragEnd={drop}>
-          <div className="grid grid-cols-5 gap-1">
+          <div className="board">
             {slots.map((goal, i) => (
               <Square key={i} index={i} goal={goal} arranging={arranging} picked={picked === i}
                 dimmed={picked !== null && !canSwap(picked, i)} onTap={() => tap(i)} />
@@ -211,10 +211,10 @@ function Square({ index, goal, arranging, picked, dimmed, onTap }: SquareProps) 
       {...(arranging ? drag.listeners : {})}
       type="button" onClick={onTap} aria-label={label} aria-pressed={arranging ? picked : undefined}
       style={drag.isDragging ? { transform: `translate(${x}px, ${y}px) scale(1.06)`, zIndex: 10 } : undefined}
-      className={`square select-none ${goal ? "" : "border-dashed bg-transparent!"} ${
-        picked || canDrop ? "outline-3 outline-accent" : ""} ${dimmed ? "opacity-45" : ""} ${drag.isDragging ? "shadow-xl" : ""}`}
+      className={`square select-none ${goal ? "" : "border-2 border-dashed border-rule bg-transparent!"} ${
+        picked || canDrop ? "outline-3 outline-accent" : ""} ${dimmed ? "opacity-45" : ""} ${drag.isDragging ? "shadow-[var(--shadow-drag)]" : ""}`}
     >
-      <Ball difficulty={difficulty} />
+      <Pips difficulty={difficulty} />
       {goal ? <span className="square-text">{goal.text}</span> : <span aria-hidden className="m-auto text-xl text-soft">+</span>}
     </button>
   );
