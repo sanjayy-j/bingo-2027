@@ -6,8 +6,9 @@ async function complete(page: Page, goal: string, note = "") {
   const sheet = page.getByRole("dialog");
   if (note) await sheet.getByLabel("Note for your friends").fill(note);
   await sheet.getByRole("button", { name: "Mark as done" }).click();
-  await expect(sheet.getByText(/^Done on/)).toBeVisible();
-  await sheet.getByRole("button", { name: "Close" }).click();
+  // The panel closes by itself when the goal finishes a line.
+  await expect(sheet.getByText(/^Done on/).or(page.getByText(/^Bingo!/))).toBeVisible();
+  if (await sheet.isVisible()) await sheet.getByRole("button", { name: "Close" }).click();
 }
 
 const TOP_ROW = ["Swim 1 km", "Finish a half marathon", "Learn 100 words", "Bake a loaf", "Visit a museum"];
