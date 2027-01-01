@@ -8,6 +8,7 @@ Live site: https://bingo-2027-pearl.vercel.app
   <img src="docs/screenshots/finished-line.png" width="240" alt="A card with one finished line highlighted and another goal marked as done">
   <img src="docs/screenshots/leaderboard.png" width="240" alt="Leaderboard with places, finished lines, goals and points">
   <img src="docs/screenshots/activity.png" width="240" alt="Activity feed with a finished goal, its note and emoji reactions">
+  <img src="docs/screenshots/results.png" width="240" alt="Final results page naming the winner, the standings and moments of the year">
 </p>
 
 ## What works now
@@ -23,12 +24,10 @@ Live site: https://bingo-2027-pearl.vercel.app
 - An activity feed with emoji reactions, and open pages that update within about 10 seconds
 - A leaderboard that ranks finished lines, then points, then who got there first
 - Friends' cards, read-only, once they are locked
+- A short celebration when a line is finished, without movement for people who prefer less
+- A final results page when the game ends. Cards are read-only after that.
 - Up to 2 private goals on each card. Friends see only their difficulty and whether they are done.
 - Light and dark colours
-
-## Still to come
-
-- **Phase 4:** animations, the results page and the deployment guide
 
 ## The layout
 
@@ -69,26 +68,11 @@ npm install
 npm run demo
 ```
 
-Open http://localhost:3000 and pick an invented player. The demo runs the real database migrations in memory and forgets everything when it stops.
+Open http://localhost:3000 and pick an invented player. The demo runs the real database migrations in memory and forgets everything when it stops. To try the results page, run `curl -X POST http://localhost:54329/demo/end-games`.
 
 ## Set up the real site
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
-3. Create the tables:
-
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <project-ref>
-   npx supabase db push --remote
-   ```
-
-4. In Google Cloud, create an OAuth client for a web application. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`.
-5. In Supabase, open Authentication and turn on the Google provider with that client's ID and secret.
-6. In Authentication, URL Configuration, add `http://localhost:3000/auth/callback` to the redirect addresses. Add the same path on your Vercel address after deploying.
-7. Run `npm run dev`.
-
-On Vercel, set the two Supabase values and a random `CRON_SECRET`. A daily request uses it to query the database, because Supabase pauses free projects after a week of low activity.
+The [deployment guide](docs/deployment.md) covers Supabase, Google sign-in, Vercel, updates and common problems. For local work against a real database, copy `.env.example` to `.env.local`, fill it in and run `npm run dev`.
 
 ## Backups
 
