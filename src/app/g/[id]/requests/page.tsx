@@ -22,7 +22,7 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
   const { id } = await params;
   const [group, requests] = await Promise.all([getGroup(id), getRequests(id)]);
   return (
-    <Shell back={{ href: `/g/${id}`, label: group.name }}>
+    <Shell back={{ href: `/g/${id}`, label: group.name }} live={id}>
       <div className="grid gap-2">
         <h1>Edits to locked cards</h1>
         <p className="text-soft">Every other player has to approve an edit. One rejection stops it.</p>

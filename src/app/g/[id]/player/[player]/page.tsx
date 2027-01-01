@@ -13,7 +13,7 @@ export default async function PlayerPage({ params }: PageProps<"/g/[id]/player/[
   const card = await getPlayerCard(id, player);
   if (card.isMine) redirect(`/g/${id}/card`);
   return (
-    <Shell back={{ href: `/g/${id}`, label: card.groupName }}>
+    <Shell back={{ href: `/g/${id}`, label: card.groupName }} live={id}>
       <h1 className="[overflow-wrap:anywhere]">{card.playerName}’s card</h1>
       {card.status === "locked" ? (
         <PlayCard groupId={id} card={card} />

@@ -7,7 +7,7 @@ Live site: https://bingo-2027-pearl.vercel.app
 <p>
   <img src="docs/screenshots/finished-line.png" width="240" alt="A card with one finished line highlighted and another goal marked as done">
   <img src="docs/screenshots/leaderboard.png" width="240" alt="Leaderboard with places, finished lines, goals and points">
-  <img src="docs/screenshots/card-builder.png" width="240" alt="Card builder with 25 goals and a count for each difficulty">
+  <img src="docs/screenshots/activity.png" width="240" alt="Activity feed with a finished goal, its note and emoji reactions">
 </p>
 
 ## What works now
@@ -17,7 +17,10 @@ Live site: https://bingo-2027-pearl.vercel.app
 - A card builder: paste a list, swap goals of the same difficulty, shuffle, and automatic draft saving
 - Locking, once all 25 squares are filled
 - Edits to a locked card, once every other player approves
-- Marking goals as done with an optional note, and undoing them
+- Marking goals as done with an optional note and proof photo, and undoing them
+- Progress counters, such as 118 of 300
+- Challenges: a goal keeps counting unless more than half of the other players reject it
+- An activity feed with emoji reactions, and open pages that update within about 10 seconds
 - A leaderboard that ranks finished lines, then points, then who got there first
 - Friends' cards, read-only, once they are locked
 - Up to 2 private goals on each card. Friends see only their difficulty and whether they are done.
@@ -25,7 +28,6 @@ Live site: https://bingo-2027-pearl.vercel.app
 
 ## Still to come
 
-- **Phase 3:** proof photos, progress counters, challenges, the activity feed and live updates
 - **Phase 4:** animations, the results page and the deployment guide
 
 ## The layout
@@ -47,11 +49,14 @@ flowchart LR
   Phone[Player's phone] --> Site[Next.js on Vercel]
   Site -->|signed-in requests| Functions[Database functions]
   Functions --> Tables[(PostgreSQL tables)]
+  Site -->|photos| Storage[(Private photo storage)]
   Phone -->|Google sign-in| Auth[Supabase Auth]
   Auth --> Site
 ```
 
 Browsers cannot write to the tables. Every change goes through a database function that checks who is asking, whether the card is locked, the fixed layout and the end date. Lines and places are worked out from the stored goals on every visit, so the browser never sends a score. Row Level Security limits what each player can read.
+
+Proof photos are in a private storage bucket. The page shrinks each photo before sending it, which also removes its location, and friends open it through a signed link that lasts a minute. Open pages ask for a short fingerprint of the group every 10 seconds and reload their data only when it changes.
 
 Built with Next.js, TypeScript, Tailwind CSS, Supabase, Vitest and Playwright.
 
@@ -87,7 +92,7 @@ On Vercel, set the two Supabase values and a random `CRON_SECRET`. A daily reque
 
 ## Backups
 
-Supabase's free plan keeps no backups, so a GitHub Actions workflow saves an encrypted copy every Sunday and keeps it for 90 days. Add two repository secrets under Settings, Secrets and variables, Actions:
+Supabase's free plan keeps no backups, so a GitHub Actions workflow saves an encrypted copy of the database every Sunday and keeps it for 90 days. Proof photos are not included. Add two repository secrets under Settings, Secrets and variables, Actions:
 
 - `BACKUP_DATABASE_URL`: the session pooler address from Connect in Supabase, with the database password filled in
 - `BACKUP_PASSWORD`: a random password of at least 24 characters. Keep a copy somewhere safe, because the backups cannot be opened without it.

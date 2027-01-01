@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Live updates take up to 10 seconds, so those tests need longer than usual.
+  timeout: 60_000,
   use: {
     ...devices["Desktop Chrome"],
     viewport: { width: 375, height: 780 },

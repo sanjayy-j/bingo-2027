@@ -4,6 +4,10 @@ export const formatDate = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, day: "numeric", month: "long", year: "numeric" })
     .format(new Date(iso));
 
+export const formatTime = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    .format(new Date(iso));
+
 /** YYYY-MM-DD in India, the format that date inputs use. */
 export const toDateInput = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" })

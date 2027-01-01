@@ -49,7 +49,7 @@ export default async function ChallengesPage({ params }: PageProps<"/g/[id]/chal
   const [group, challenges] = await Promise.all([getGroup(id), getChallenges(id)]);
   const isOver = new Date(group.endsAt) < new Date();
   return (
-    <Shell back={{ href: `/g/${id}`, label: group.name }}>
+    <Shell back={{ href: `/g/${id}`, label: group.name }} live={id}>
       <div className="grid gap-2">
         <h1>Challenges</h1>
         <p className="text-soft">
