@@ -186,6 +186,17 @@ export async function answerChallenge(_: Result, form: FormData): Promise<Result
   return fail(error);
 }
 
+export async function react(_: Result, form: FormData): Promise<Result> {
+  const { error } = await change("react", {
+    p_card: String(form.get("card") ?? ""),
+    p_kind: String(form.get("kind") ?? ""),
+    p_slot: wholeNumber(form.get("slot")),
+    p_emoji: String(form.get("emoji") ?? ""),
+  });
+  revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
+  return fail(error);
+}
+
 export async function saveProfile(_: Result, form: FormData): Promise<Result> {
   const { error } = await change("set_display_name", { p_name: String(form.get("name") ?? "") });
   revalidatePath("/", "layout");

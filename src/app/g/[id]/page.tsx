@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { setDeadline } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { ActivityList } from "@/components/activity";
 import { CopyLink } from "@/components/copy-link";
 import { Leaderboard } from "@/components/leaderboard";
 import { Shell } from "@/components/shell";
-import { getChallenges, getGroup, getLeaderboard } from "@/lib/data";
+import { getActivity, getChallenges, getGroup, getLeaderboard } from "@/lib/data";
 import { formatDate, toDateInput } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -16,13 +17,15 @@ const BUTTON = { none: "Start your card", draft: "Finish your card", locked: "Se
 export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
   await requireUser();
   const { id } = await params;
-  const [group, standings, challenges] = await Promise.all([getGroup(id), getLeaderboard(id), getChallenges(id)]);
+  const [group, standings, challenges, activity] = await Promise.all([
+    getGroup(id), getLeaderboard(id), getChallenges(id), getActivity(id, 5),
+  ]);
   const toVoteOn = challenges.filter((c) => c.status === "open" && !c.isMyGoal && c.myVote === null).length;
   const againstMe = challenges.filter((c) => c.status === "open" && c.isMyGoal).length;
   const me = group.members.find((m) => m.isMe)!;
 
   return (
-    <Shell back={{ href: "/groups", label: "Groups" }}>
+    <Shell back={{ href: "/groups", label: "Groups" }} live={id}>
       <div className="grid gap-2">
         <h1>{group.name}</h1>
         <p className="text-soft">
@@ -60,6 +63,14 @@ export default async function GroupPage({ params }: PageProps<"/g/[id]">) {
         </details>
         {group.members.length < 10 && <CopyLink path={`/join/${group.inviteCode}`} />}
       </section>
+
+      {activity.length > 0 && (
+        <section className="ticket grid gap-2">
+          <h2>Latest</h2>
+          <ActivityList groupId={group.id} items={activity} short />
+          <Link href={`/g/${group.id}/activity`} className="justify-self-start py-2 font-semibold text-accent">See all activity</Link>
+        </section>
+      )}
 
       <nav aria-label="More" className="flex flex-wrap gap-x-6">
         <Link href={`/g/${group.id}/challenges`} className="py-2 font-semibold text-accent">Challenges</Link>

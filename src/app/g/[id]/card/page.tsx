@@ -13,7 +13,7 @@ export default async function CardPage({ params }: PageProps<"/g/[id]/card">) {
   const card = await getPlayerCard(id);
   if (card.status !== "locked") redirect(`/g/${id}/card/edit`);
   return (
-    <Shell back={{ href: `/g/${id}`, label: card.groupName }}>
+    <Shell back={{ href: `/g/${id}`, label: card.groupName }} live={id}>
       <div className="grid gap-2">
         <h1>Your card</h1>
         <p className="text-soft">

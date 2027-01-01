@@ -115,6 +115,23 @@ export type Challenge = {
   myVote: boolean | null;
 };
 
+export type Activity = {
+  cardId: string;
+  kind: "goal" | "line" | "card";
+  /** The square of a goal, or the number of a line. */
+  slot: number;
+  at: string;
+  playerId: string;
+  playerName: string;
+  isMe: boolean;
+  difficulty: Difficulty | null;
+  isPrivate: boolean;
+  text: string | null;
+  note: string | null;
+  photo: string | null;
+  reactions: { emoji: string; count: number; mine: boolean }[];
+};
+
 export type InvitePreview = { groupId: string; name: string; memberCount: number; isMember: boolean };
 
 const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -145,4 +162,10 @@ export async function getPlayerCard(id: string, player?: string) {
 }
 export const getRequests = (id: string) => readGroup<EditRequest[]>("group_requests", id);
 export const getChallenges = (id: string) => readGroup<Challenge[]>("group_challenges", id);
+export async function getActivity(id: string, limit: number) {
+  if (!isId(id)) notFound();
+  return read<Activity[]>("group_activity", { p_group: id, p_limit: limit });
+}
+/** Changes whenever a page about this group would look different. */
+export const getVersion = (id: string) => readGroup<string>("group_version", id);
 export const getInvite = (code: string) => read<InvitePreview | null>("invite_preview", { p_code: code });
