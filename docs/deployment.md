@@ -45,6 +45,14 @@ Supabase pauses free projects after a week of low activity. Vercel calls `/api/k
 4. Under **Authentication, URL Configuration**, set the site URL to your address. Add two redirect URLs: `<your address>/auth/callback` and `http://localhost:3000/auth/callback`.
 5. Back in Google Cloud, publish the app. Until then, only test users you list can sign in.
 
+### Show your own address when players sign in
+
+Until you do this, Google's page names the database's address, which looks odd to new players. Accounts stay the same.
+
+1. In Google Cloud, open the OAuth client and add a second redirect address: `<your address>/auth/google`. Keep the first one.
+2. In Vercel, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for **Production** only, and mark the secret as sensitive. Google shows a secret only once, so add a new one to the client if you no longer have it.
+3. Redeploy, then sign in once to check. To go back, remove the two values and redeploy.
+
 ## 4. Check that it works
 
 1. Sign in, create a group and save a few goals.
@@ -73,6 +81,8 @@ To go back to an earlier version, open the older deployment in Vercel and choose
 | What you see | Likely cause |
 |---|---|
 | Google says `redirect_uri_mismatch` | The OAuth client's redirect address is not exactly `https://<project-ref>.supabase.co/auth/v1/callback`. |
+| Google says it after you set `GOOGLE_CLIENT_ID` | The client is missing `<your address>/auth/google`. |
+| "Google sign-in did not finish" every time | The reason is in Vercel's logs. `invalid_client` means the secret is wrong. |
 | Google says access is blocked | The app is still in testing. Publish it, or add the player as a test user. |
 | Signing in ends on the wrong address | The site URL or redirect URLs in Supabase are missing your address. |
 | "Could not load …" on every page | The database has not been updated, or an environment variable is wrong. Redeploy after changing one. |

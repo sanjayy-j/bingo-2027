@@ -1,6 +1,6 @@
 // A small local stand-in for Supabase, for the demo and browser tests only.
 // It runs the real migrations, but sign-in is just a choice of invented players.
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { createDatabase } from "./database.mjs";
 
@@ -101,6 +101,37 @@ export async function startFakeSupabase(port) {
       });
       response.writeHead(200, { "content-type": "text/html" });
       return response.end(`<!doctype html><title>Demo sign-in</title><h1>Demo sign-in</h1>${links.join("")}`);
+    }
+    // A stand-in for Google that is as strict as the real one about addresses and secrets.
+    if (url.pathname === "/google/auth") {
+      const q = Object.fromEntries(url.searchParams);
+      const back = new URL(q.redirect_uri);
+      if (back.hostname !== "localhost" || back.pathname !== "/auth/google" || q.client_id !== "demo-client" || q.response_type !== "code")
+        return json(400, { error: "redirect_uri_mismatch" });
+      const link = (values) => `${back}?${new URLSearchParams({ ...values, state: q.state })}`.replaceAll("&", "&amp;");
+      const links = PLAYERS.map(([id, name]) => {
+        const code = randomUUID();
+        codes.set(code, { id, nonce: q.nonce, redirect: q.redirect_uri });
+        return `<p><a href="${link({ code })}">Play as ${name}</a></p>`;
+      });
+      response.writeHead(200, { "content-type": "text/html" });
+      return response.end(`<!doctype html><title>Demo sign-in</title><h1>Demo sign-in</h1>${links.join("")}<p><a href="${link({ error: "access_denied" })}">Cancel</a></p>`);
+    }
+    if (url.pathname === "/google/token") {
+      const q = new URLSearchParams(raw.toString());
+      const saved = codes.get(q.get("code"));
+      codes.delete(q.get("code"));
+      if (q.get("client_secret") !== "demo-secret") return json(401, { error: "invalid_client" });
+      if (!saved?.redirect || saved.redirect !== q.get("redirect_uri")) return json(400, { error: "invalid_grant" });
+      return json(200, { access_token: "demo-access", id_token: `demo.${encode({ sub: saved.id, nonce: saved.nonce })}.${sign(saved.id)}` });
+    }
+    if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "id_token") {
+      const [, token, signature] = (body.id_token ?? "").split(".");
+      const claims = token ? JSON.parse(Buffer.from(token, "base64url")) : {};
+      // Supabase wants the original nonce, and the access token that came with the other one.
+      const valid = signature === sign(String(claims.sub)) && body.access_token === "demo-access"
+        && createHash("sha256").update(body.nonce ?? "").digest("hex") === claims.nonce;
+      return valid ? json(200, session(claims.sub)) : json(400, { error_code: "bad_jwt", msg: "Bad ID token" });
     }
     if (url.pathname === "/auth/v1/token") {
       const id = url.searchParams.get("grant_type") === "pkce" ? codes.get(body.auth_code) : body.refresh_token;
