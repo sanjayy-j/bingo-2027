@@ -17,7 +17,7 @@ type Props = {
 export async function Shell({ back, live, nav, wide, children }: Props) {
   return (
     <div className={`mx-auto w-full px-3 sm:px-6 ${wide ? "max-w-2xl lg:max-w-5xl" : "max-w-2xl"} ${nav ? "pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+1rem)] lg:pb-12" : "pb-16"}`}>
-      <header className={`flex min-h-14 items-center justify-between gap-4 ${nav ? "lg:min-h-28" : ""} ${wide ? "lg:grid lg:grid-cols-[17.5rem_auto_1fr] lg:gap-x-12" : ""}`}>
+      <header className={`flex min-h-14 items-center justify-between gap-4 ${nav ? "lg:grid lg:min-h-28 lg:grid-cols-[17.5rem_auto_1fr] lg:gap-x-12" : ""}`}>
         {back ? (
           <Link href={back.href} className="min-w-0 truncate py-2.5 font-semibold">
             <span aria-hidden>← </span>{back.label}

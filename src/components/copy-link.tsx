@@ -21,7 +21,7 @@ export function CopyLink({ path }: { path: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className="btn" onClick={share}>Share invite link</button>
+      <button type="button" className="btn btn-quiet" onClick={share}>Share invite link</button>
       <span role="status" className="break-all text-soft">{message}</span>
     </div>
   );

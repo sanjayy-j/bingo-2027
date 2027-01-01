@@ -64,7 +64,7 @@ export function ProofFields({ isPrivate, note, hasPhoto }: Props) {
         <input ref={input} className="field file-field font-normal" type="file" name="photo" accept="image/*" onChange={choose} />
       </label>
       {/* eslint-disable-next-line @next/next/no-img-element -- a local preview that never leaves the phone */}
-      {preview && <img src={preview} alt="The photo you chose" className="max-h-48 w-auto justify-self-start rounded-lg" />}
+      {preview && <img src={preview} alt="The photo you chose" className="max-h-48 w-auto justify-self-start" />}
       <p role="alert" className="text-bad empty:hidden">{message}</p>
     </>
   );

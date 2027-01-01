@@ -4,6 +4,12 @@ export function lineName(line: number): string {
   return line < 10 ? `column ${line - 4}` : "a diagonal";
 }
 
+/** The squares of a line, in the same order as the database. */
+export function lineSquares(line: number): number[] {
+  return [0, 1, 2, 3, 4].map((i) =>
+    line < 5 ? line * 5 + i : line < 10 ? i * 5 + line - 5 : line === 10 ? i * 6 : (i + 1) * 4);
+}
+
 /** The heading shown when one goal finishes these lines. */
 export function celebration(newLines: number[], finishedInTotal: number): string {
   if (finishedInTotal === 12) return "Full card! All 12 lines are done.";

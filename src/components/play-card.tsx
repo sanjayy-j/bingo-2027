@@ -10,6 +10,7 @@ import { celebration, closestGoal, lineName } from "@/lib/game/lines";
 import { ActionForm } from "./action-form";
 import { COLOURS, Pips } from "./ball";
 import { FallingBalls } from "./celebration";
+import { GoalBand } from "./goal-band";
 import { Pattern } from "./pattern";
 import { ProofFields } from "./proof-fields";
 import { ProofPhoto } from "./proof-photo";
@@ -119,20 +120,16 @@ export function PlayCard({ groupId, card, children }: Props) {
       )}
       {open && (
         <Sheet minor title={open.completedAt ? "Goal done" : "Goal"} onClose={() => setOpenId(null)}>
-          <div className={`-mx-5 flex min-h-24 items-stretch text-tile-ink ${COLOURS[open.difficulty]}`}>
-            <div className="w-24 shrink-0"><Pattern difficulty={open.difficulty} className="h-full" /></div>
-            <div className="grid min-w-0 content-center gap-1 px-4 py-3">
-              <p className="font-display text-xl leading-tight font-bold [overflow-wrap:anywhere]">{open.text ?? "This goal is private."}</p>
-              <p>Difficulty {open.difficulty}, worth {open.difficulty} {open.difficulty === 1 ? "point" : "points"}</p>
-            </div>
-          </div>
+          <GoalBand difficulty={open.difficulty} className="-mx-5" detail={`Difficulty ${open.difficulty}, worth ${open.difficulty} ${open.difficulty === 1 ? "point" : "points"}`}>
+            {open.text ?? "This goal is private."}
+          </GoalBand>
           {open.target && <Counter progress={open.progress} target={open.target} />}
           {open.isPrivate && card.isMine && <p className="text-soft">Private. Your friends see only its difficulty and whether it is done.</p>}
           {open.completedAt && <p className="font-semibold text-good">Done on {formatDate(open.completedAt)}</p>}
           {open.note && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{open.note}</p>}
           {open.photo && <ProofPhoto path={open.photo} goal={open.text} />}
           {open.challenge === "open" && (
-            <p><Link href={`/g/${open.challengeGroupId ?? groupId}/challenges`} className="font-semibold underline underline-offset-4">This goal has been challenged</Link>. It counts until the group decides.</p>
+            <p><Link href={`/g/${open.challengeGroupId ?? groupId}/challenges`} className="link">This goal has been challenged</Link>. It counts until the group decides.</p>
           )}
           {card.isMine && !card.isOver && <Changes groupId={groupId} goal={open} />}
           {!card.isMine && !card.isOver && open.completedAt && open.challenge !== "open" && <FriendOptions groupId={groupId} goal={open} />}
@@ -202,7 +199,7 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
   if (goal.hasPendingEdit)
     return (
       <p>
-        <Link href={`/g/${groupId}/requests`} className="font-semibold underline underline-offset-4">An edit is waiting for approval</Link>.
+        <Link href={`/g/${groupId}/requests`} className="link">An edit is waiting for approval</Link>.
         You can mark this goal as done once it is settled.
       </p>
     );
