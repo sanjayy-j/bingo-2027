@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { addCounter, challengeGoal, completeGoal, requestEdit, setProgress, undoGoal, updateProof } from "@/app/actions";
 import type { PlayedGoal, PlayerCard } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { MAX_GOAL_LENGTH, MAX_REASON_LENGTH, MAX_TARGET } from "@/lib/game/card";
+import { celebration } from "@/lib/game/lines";
 import { ActionForm } from "./action-form";
 import { Ball } from "./ball";
+import { FallingBalls } from "./celebration";
 import { ProofFields } from "./proof-fields";
 import { ProofPhoto } from "./proof-photo";
 import { Sheet } from "./sheet";
@@ -19,21 +21,57 @@ export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard 
   const [openId, setOpenId] = useState<string | null>(null);
   const open = card.goals.find((g) => g.id === openId);
   const finished = card.lines.filter((l) => l.done === 5);
+  const finishedNow = card.lines.flatMap((l, i) => (l.done === 5 ? [i] : []));
+  const [finishedBefore, setFinishedBefore] = useState(finishedNow);
+  const [party, setParty] = useState<{ lines: number[]; total: number } | null>(null);
+
+  // Compared while rendering, so lines that were finished before the page opened stay quiet.
+  if (finishedNow.join() !== finishedBefore.join()) {
+    const lines = finishedNow.filter((line) => !finishedBefore.includes(line));
+    setFinishedBefore(finishedNow);
+    if (lines.length > 0) {
+      setParty({ lines, total: finishedNow.length });
+      // The goal's panel would cover the celebration.
+      if (card.isMine) setOpenId(null);
+    }
+  }
+  useEffect(() => {
+    if (!party) return;
+    const timer = setTimeout(() => setParty(null), 4000);
+    return () => clearTimeout(timer);
+  }, [party]);
+
+  /** How far along the new line a square is, for the wave. */
+  const waveStep = (position: number) => {
+    const line = party?.lines.find((l) => card.lines[l].squares.includes(position));
+    return line === undefined ? null : card.lines[line].squares.indexOf(position);
+  };
   const inLine = new Set(finished.flatMap((l) => l.squares));
   const done = card.goals.filter((g) => g.completedAt).length;
   const oneAway = card.lines.filter((l) => l.done === 4).length;
 
   return (
     <>
-      <p role="status" className="text-lg">
-        <strong>{finished.length} {finished.length === 1 ? "line" : "lines"}</strong>, {done} of 25 goals done
-        {oneAway > 0 && <span className="text-soft">. {oneAway} {oneAway === 1 ? "line needs" : "lines need"} one more goal.</span>}
-      </p>
+      <div className="grid gap-2">
+        <p role="status" className="text-lg">
+          <strong>{finished.length} {finished.length === 1 ? "line" : "lines"}</strong>, {done} of 25 goals done
+          {oneAway > 0 && <span className="text-soft">. {oneAway} {oneAway === 1 ? "line needs" : "lines need"} one more goal.</span>}
+        </p>
+        <div aria-live="polite">
+          {party && (
+            <p className="celebration">
+              {card.isMine ? celebration(party.lines, party.total) : `${card.playerName} just finished a line!`}
+            </p>
+          )}
+        </div>
+      </div>
+      {party && <FallingBalls />}
       <div className="grid grid-cols-5 gap-1">
         {card.goals.map((goal) => (
           <button
             key={goal.id} type="button" onClick={() => setOpenId(goal.id)}
-            className={`square ${goal.completedAt ? "square-done" : ""} ${inLine.has(goal.position) ? "square-line" : ""}`}
+            className={`square ${goal.completedAt ? "square-done" : ""} ${inLine.has(goal.position) ? "square-line" : ""} ${waveStep(goal.position) === null ? "" : "square-wave"}`}
+            style={{ "--step": waveStep(goal.position) ?? 0 } as CSSProperties}
           >
             <span className="flex w-full items-center justify-between">
               <Ball difficulty={goal.difficulty} />

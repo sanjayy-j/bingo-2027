@@ -2,16 +2,12 @@ import Link from "next/link";
 import { react } from "@/app/actions";
 import type { Activity } from "@/lib/data";
 import { formatTime } from "@/lib/dates";
+import { lineName } from "@/lib/game/lines";
 import { ActionForm } from "./action-form";
 import { Ball } from "./ball";
 import { ProofPhoto } from "./proof-photo";
 
 const EMOJI = { "🎉": "Celebrate", "🔥": "Fire", "👏": "Applause", "😂": "Laugh", "😮": "Wow" };
-
-function lineName(line: number) {
-  if (line < 5) return `row ${line + 1}`;
-  return line < 10 ? `column ${line - 4}` : "a diagonal";
-}
 
 function what(item: Activity) {
   if (item.kind === "card") return "locked a card";
