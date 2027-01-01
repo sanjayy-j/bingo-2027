@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { endOfDayInIndia } from "@/lib/dates";
 import type { DraftGoal } from "@/lib/game/card";
+import { readCounter } from "@/lib/game/counter";
 import { removeUnusedProof, uploadProof } from "@/lib/proof";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
@@ -72,7 +73,7 @@ export async function setDeadline(_: Result, form: FormData): Promise<Result> {
 export async function saveCard(group: string, slots: (DraftGoal | null)[]): Promise<Result> {
   const goals = slots.flatMap((goal, position) =>
     goal
-      ? [{ text: goal.text, difficulty: goal.difficulty, target: goal.target, isPrivate: goal.isPrivate, position }]
+      ? [{ text: goal.text, difficulty: goal.difficulty, target: goal.target, times: goal.times, per: goal.per, isPrivate: goal.isPrivate, position }]
       : [],
   );
   return fail((await change("save_card", { p_group: group, p_goals: goals })).error);
@@ -146,22 +147,35 @@ export async function setProgress(_: Result, form: FormData): Promise<Result> {
   return fail(error);
 }
 
+/** Saves this week or month, or the one before it. */
+export async function logPeriod(_: Result, form: FormData): Promise<Result> {
+  const count = wholeNumber(form.get("next") ?? form.get("count"));
+  if (count === null) return { error: "Use a whole number." };
+  const { error } = await change("log_period", {
+    p_goal: String(form.get("goal") ?? ""), p_starts_on: String(form.get("starts") ?? ""), p_count: count,
+  });
+  revalidatePath("/", "layout");
+  return fail(error);
+}
+
 export async function addCounter(_: Result, form: FormData): Promise<Result> {
-  const target = wholeNumber(form.get("target"));
-  if (target === null) return { error: "Use a whole number." };
-  const { error } = await change("add_counter", { p_goal: String(form.get("goal") ?? ""), p_target: target });
+  const counter = readCounter(form);
+  if ("error" in counter) return counter;
+  const { error } = await change("add_counter", {
+    p_goal: String(form.get("goal") ?? ""), p_target: counter.target, p_times: counter.times, p_per: counter.per,
+  });
   revalidatePath("/", "layout");
   return fail(error);
 }
 
 export async function requestEdit(_: Result, form: FormData): Promise<Result> {
-  const target = String(form.get("target") ?? "").trim();
-  if (target && !/^\d{1,7}$/.test(target)) return { error: "Use a whole number for the target." };
+  const counter = readCounter(form);
+  if ("error" in counter) return counter;
   const group = String(form.get("group") ?? "");
   const { error } = await change("request_goal_edit", {
     p_goal: String(form.get("goal") ?? ""),
     p_text: String(form.get("text") ?? ""),
-    p_target: target ? Number(target) : null,
+    p_target: counter.target, p_times: counter.times, p_per: counter.per,
   });
   if (error) return { error };
   revalidatePath("/", "layout");

@@ -220,7 +220,8 @@ it("keeps every card, goal, vote and challenge when an older database is upgrade
   };
   const before = await snapshot();
   await db.upgrade();
-  expect(await snapshot()).toEqual(before);
+  // Later versions may add details, but nothing that was there may change.
+  expect(await snapshot()).toMatchObject(before);
   // The game carries on, and the live site's older call still works.
   await db.call(CHEN, "vote_on_challenge", { p_challenge: (await db.call(CHEN, "group_challenges", { p_group: home }))[0].id, p_accept: true });
   await db.call(BEN, "challenge_goal", { p_goal: await goal(0), p_reason: "And this?" });

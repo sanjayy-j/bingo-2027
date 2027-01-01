@@ -25,6 +25,9 @@ export type DraftGoal = {
   text: string;
   difficulty: Difficulty;
   target: number | null;
+  /** With "per", how many times to do it every week or month. "target" is then the number of weeks or months. */
+  times: number | null;
+  per: "week" | "month" | null;
   isPrivate: boolean;
 };
 
