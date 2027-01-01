@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/supabase/server";
+import { type Difficulty, LAYOUT } from "@/lib/game/card";
+import { COLOURS } from "@/components/ball";
 import { SignInButton } from "@/components/sign-in-button";
 
-// A sample card for decoration: which squares have been marked off.
+// A sample card for decoration, in the colours of the real layout. These squares are marked off.
 const MARKED = new Set([2, 5, 6, 7, 8, 9, 13, 16, 20]);
-const BALLS = ["bg-ball-1", "bg-ball-2", "bg-ball-3", "bg-ball-4", "bg-ball-5"];
+const OUTLINES: Record<Difficulty, string> = {
+  1: "border-ball-1", 2: "border-ball-2", 3: "border-ball-3", 4: "border-ball-4", 5: "border-ball-5",
+};
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   if (await getUserId()) redirect("/groups");
@@ -25,9 +29,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </div>
       <div className="ticket mx-auto w-full max-w-sm -rotate-2 px-5" aria-hidden>
         <div className="grid grid-cols-5 gap-1.5">
-          {Array.from({ length: 25 }, (_, i) => (
+          {LAYOUT.map((difficulty, i) => (
             <div key={i} className="grid aspect-square place-items-center rounded border-[1.5px] border-rule">
-              {MARKED.has(i) && <span className={`size-4/5 rounded-full ${BALLS[(i * 3) % 5]}`} />}
+              <span className={`size-4/5 rounded-full ${MARKED.has(i) ? COLOURS[difficulty] : `border-2 opacity-60 ${OUTLINES[difficulty]}`}`} />
             </div>
           ))}
         </div>
