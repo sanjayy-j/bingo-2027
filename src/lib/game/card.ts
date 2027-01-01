@@ -28,8 +28,18 @@ export type DraftGoal = {
   /** With "per", how many times to do it every week or month. "target" is then the number of weeks or months. */
   times: number | null;
   per: "week" | "month" | null;
+  /** Hidden from everyone. */
   isPrivate: boolean;
+  /** The groups it is hidden from, when it is not hidden from everyone. */
+  hiddenFrom: string[];
 };
+
+type Hideable = { isPrivate: boolean; hiddenFrom: readonly string[] };
+
+/** The groups that already have as many goals kept from them as allowed. */
+export function fullGroups(groupIds: readonly string[], otherGoals: readonly (Hideable | null)[]): string[] {
+  return groupIds.filter((id) => otherGoals.filter((g) => g && (g.isPrivate || g.hiddenFrom.includes(id))).length >= MAX_PRIVATE_GOALS);
+}
 
 /** A card is always 25 squares, read left to right and top to bottom. */
 export type Slots<T extends DraftGoal = DraftGoal> = (T | null)[];

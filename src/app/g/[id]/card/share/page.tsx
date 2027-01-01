@@ -34,6 +34,11 @@ export default async function ShareCardPage({ params }: PageProps<"/g/[id]/card/
         {others.map((c, i) => (
           <li key={c.id} className="ticket grid gap-3">
             <CardSummary card={c} squares={squares[i]} />
+            {c.hiddenFromSome > 0 && (
+              <p className="bg-ball-3 px-3 py-2 text-tile-ink">
+                {c.hiddenFromSome === 1 ? "1 goal is" : `${c.hiddenFromSome} goals are`} hidden only from some of your other groups. {c.status === "locked" ? "People here will be able to read" : "Once you lock the card, people here can read"} {c.hiddenFromSome === 1 ? "it" : "them"} unless you first hide {c.hiddenFromSome === 1 ? "it" : "them"} from everyone.
+              </p>
+            )}
             <ActionForm action={shareCard}>
               <input type="hidden" name="group" value={id} />
               <input type="hidden" name="card" value={c.id} />

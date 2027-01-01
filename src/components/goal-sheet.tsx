@@ -2,23 +2,27 @@
 
 import { useState } from "react";
 import {
-  type Difficulty, type DraftGoal, MAX_GOAL_LENGTH, MAX_PRIVATE_GOALS,
+  type Difficulty, type DraftGoal, MAX_GOAL_LENGTH,
 } from "@/lib/game/card";
+import type { GroupName } from "@/lib/data";
 import { readCounter } from "@/lib/game/counter";
 import { CounterFields } from "./counter-fields";
 import { GoalBand } from "./goal-band";
+import { HideFields } from "./hide-fields";
 import { Sheet } from "./sheet";
 
 type Props = {
   goal: DraftGoal | null;
   difficulty: Difficulty;
-  canBePrivate: boolean;
+  groups: GroupName[];
+  /** Groups that already have two other goals hidden from them. */
+  full: string[];
   onSave: (goal: DraftGoal) => void;
   onRemove: () => void;
   onClose: () => void;
 };
 
-export function GoalSheet({ goal, difficulty, canBePrivate, onSave, onRemove, onClose }: Props) {
+export function GoalSheet({ goal, difficulty, groups, full, onSave, onRemove, onClose }: Props) {
   const [problem, setProblem] = useState("");
 
   function submit(form: FormData) {
@@ -26,7 +30,7 @@ export function GoalSheet({ goal, difficulty, canBePrivate, onSave, onRemove, on
     if (!text) return setProblem("Write a goal first.");
     const counter = readCounter(form);
     if ("error" in counter) return setProblem(counter.error);
-    onSave({ text, difficulty, ...counter, isPrivate: form.get("private") === "on" });
+    onSave({ text, difficulty, ...counter, isPrivate: form.get("private") === "on", hiddenFrom: form.getAll("hidden").map(String) });
   }
 
   return (
@@ -38,10 +42,7 @@ export function GoalSheet({ goal, difficulty, canBePrivate, onSave, onRemove, on
           <textarea className="field font-normal" name="text" rows={3} required autoFocus maxLength={MAX_GOAL_LENGTH} defaultValue={goal?.text} />
         </label>
         <CounterFields optional counter={goal ?? undefined} />
-        <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" name="private" className="size-5" defaultChecked={goal?.isPrivate} disabled={!canBePrivate && !goal?.isPrivate} />
-          <span>Keep private <span className="text-soft">(up to {MAX_PRIVATE_GOALS} goals)</span></span>
-        </label>
+        <HideFields groups={groups} full={full} isPrivate={goal?.isPrivate} hiddenFrom={goal?.hiddenFrom} />
         <p role="alert" className="text-bad empty:hidden">{problem}</p>
         <div className="flex flex-wrap gap-2">
           <button className="btn flex-1">{goal ? "Update goal" : "Add goal"}</button>

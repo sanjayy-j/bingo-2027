@@ -28,6 +28,7 @@ export type SavedGoal = Counter & {
   difficulty: Difficulty;
   position: number;
   isPrivate: boolean;
+  hiddenFrom: string[];
   hasPendingEdit: boolean;
 };
 
@@ -47,7 +48,10 @@ export type PlayedGoal = Counter & {
   text: string | null;
   difficulty: Difficulty;
   position: number;
+  /** Hidden from everyone, or from you on a friend's card. */
   isPrivate: boolean;
+  /** The groups your own goal is hidden from. Always empty on a friend's card. */
+  hiddenFrom: string[];
   /** On a repeating counter, how many weeks or months have reached the number of times. */
   progress: number;
   /** This week or month, and the one before it if the game had started. */
@@ -81,6 +85,8 @@ export type OwnCard = {
   goalsDone: number;
   lines: number;
   groups: GroupName[];
+  /** Goals hidden from some of its groups, but not from all. */
+  hiddenFromSome: number;
   /** One of its games has ended, so it cannot change or be used elsewhere. */
   isOver: boolean;
 };

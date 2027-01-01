@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  canSwap, countDifficulties, type Difficulty, type DraftGoal, fitToLayout, LAYOUT, lockProblems, placeGoals, shuffle,
-  type Slots, swap,
+  canSwap, countDifficulties, type Difficulty, type DraftGoal, fitToLayout, fullGroups, LAYOUT, lockProblems, placeGoals,
+  shuffle, type Slots, swap,
 } from "@/lib/game/card";
 import { parseGoals } from "@/lib/game/parse-goals";
 import { sampleGoals, sampleList } from "../support/sample-goals.mjs";
 
 const full = sampleGoals as unknown as (DraftGoal & { position: number })[];
 const empty: Slots = LAYOUT.map(() => null);
-const goal = (text: string, difficulty: Difficulty): DraftGoal => ({ text, difficulty, target: null, times: null, per: null, isPrivate: false });
+const goal = (text: string, difficulty: Difficulty): DraftGoal => ({ text, difficulty, target: null, times: null, per: null, isPrivate: false, hiddenFrom: [] });
 
 describe("the fixed layout", () => {
   const five = [0, 1, 2, 3, 4];
@@ -107,4 +107,11 @@ describe("pasted lists", () => {
       "it has no difficulty", "it is longer than 120 characters",
     ]);
   });
+});
+
+it("counts goals hidden from everyone and from one group against the same limit", () => {
+  const hidden = (isPrivate: boolean, ...hiddenFrom: string[]) => ({ isPrivate, hiddenFrom });
+  expect(fullGroups(["a", "b"], [null, hidden(false, "a")])).toEqual([]);
+  expect(fullGroups(["a", "b"], [hidden(true), hidden(false, "a")])).toEqual(["a"]);
+  expect(fullGroups(["a", "b"], [hidden(true), hidden(true)])).toEqual(["a", "b"]);
 });

@@ -40,7 +40,7 @@ export function parseGoals(input: string): ParsedGoals {
     else if (!difficulty) result.problems.push({ line, reason: "it has no difficulty" });
     else if (text.length > MAX_GOAL_LENGTH)
       result.problems.push({ line, reason: `it is longer than ${MAX_GOAL_LENGTH} characters` });
-    else result.goals.push({ text, difficulty, target: null, times: null, per: null, isPrivate: false });
+    else result.goals.push({ text, difficulty, target: null, times: null, per: null, isPrivate: false, hiddenFrom: [] });
   }
   return result;
 }

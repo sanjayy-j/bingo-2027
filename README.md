@@ -27,7 +27,7 @@ Live site: https://bingo-2027-pearl.vercel.app
 - A short celebration when a line is finished, without movement for people who prefer less
 - A final results page when the game ends. Cards are read-only after that.
 - One card in several groups, so a goal is marked as done only once
-- Up to 2 private goals on each card. Friends see only their difficulty and whether they are done.
+- Up to 2 goals hidden from each group, chosen before or after locking. Friends there see only their difficulty and whether they are done.
 - Light and dark colours
 
 ## The layout

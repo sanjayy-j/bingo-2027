@@ -21,7 +21,7 @@ export default async function EditCardPage({ params }: PageProps<"/g/[id]/card/e
   const { slots, leftOver } = fitToLayout(card.goals);
   return (
     <Shell wide back={{ href: `/g/${id}`, label: card.groupName }} nav={{ groupId: id, current: "card" }}>
-      <CardBuilder groupId={id} sharedBy={card.groups.length > 1 ? list(card.groups.map((g) => g.name)) : null} saved={slots} leftOver={leftOver} deadline={formatDate(card.lockDeadline)}>
+      <CardBuilder groupId={id} groups={card.groups.length > 0 ? card.groups : [{ id, name: card.groupName }]} saved={slots} leftOver={leftOver} deadline={formatDate(card.lockDeadline)}>
         <div className="grid gap-2">
           <h1>Build your card</h1>
           <p className="text-soft">Everyone gets the same layout. You choose the goals.</p>
