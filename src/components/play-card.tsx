@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { completeGoal, requestEdit, undoGoal } from "@/app/actions";
+import { addCounter, completeGoal, requestEdit, setProgress, undoGoal, updateProof } from "@/app/actions";
 import type { PlayedGoal, PlayerCard } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
-import { MAX_GOAL_LENGTH, MAX_NOTE_LENGTH, MAX_TARGET } from "@/lib/game/card";
+import { MAX_GOAL_LENGTH, MAX_TARGET } from "@/lib/game/card";
 import { ActionForm } from "./action-form";
 import { Ball } from "./ball";
+import { ProofFields } from "./proof-fields";
 import { Sheet } from "./sheet";
+
+const number = (n: number) => n.toLocaleString("en-IN");
 
 /** A locked card. Only its owner gets the buttons that change it. */
 export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard }) {
@@ -36,6 +39,9 @@ export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard 
               {goal.completedAt && <span className="square-tick"><span aria-hidden>✓</span><span className="sr-only">Done{inLine.has(goal.position) && ", in a finished line"}</span></span>}
             </span>
             <span className="square-text">{goal.text ?? "Private"}</span>
+            {goal.target && !goal.completedAt && (
+              <span className="square-count"><span className="sr-only">Progress: </span>{number(goal.progress)}/{number(goal.target)}</span>
+            )}
           </button>
         ))}
       </div>
@@ -45,14 +51,33 @@ export function PlayCard({ groupId, card }: { groupId: string; card: PlayerCard 
             <Ball difficulty={open.difficulty} />
             <p className="min-w-0 text-lg [overflow-wrap:anywhere]">{open.text ?? "This goal is private."}</p>
           </div>
-          {open.target && <p className="text-soft">Target: {open.target.toLocaleString("en-IN")}</p>}
+          {open.target && <Counter progress={open.progress} target={open.target} />}
           {open.isPrivate && card.isMine && <p className="text-soft">Private. Your friends see only its difficulty and whether it is done.</p>}
           {open.completedAt && <p className="font-semibold text-good">Done on {formatDate(open.completedAt)}</p>}
           {open.note && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{open.note}</p>}
+          {open.photo && <Proof path={open.photo} goal={open.text} />}
           {card.isMine && !card.isOver && <Changes groupId={groupId} goal={open} />}
         </Sheet>
       )}
     </>
+  );
+}
+
+function Counter({ progress, target }: { progress: number; target: number }) {
+  return (
+    <div className="grid gap-1.5">
+      <p>{number(progress)} of {number(target)}</p>
+      <progress className="counter" value={Math.min(progress, target)} max={target} aria-label="Progress" />
+    </div>
+  );
+}
+
+function Proof({ path, goal }: { path: string; goal: string | null }) {
+  return (
+    <a href={`/proof/${path}`} target="_blank" rel="noreferrer">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a private photo, opened with a signed link */}
+      <img src={`/proof/${path}`} alt={`Proof photo${goal ? ` for “${goal}”` : ""}`} className="max-h-96 w-full rounded-lg bg-page object-contain" />
+    </a>
   );
 }
 
@@ -65,14 +90,24 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
   );
   if (goal.completedAt)
     return (
+      <>
+      <details>
+        <summary className="py-2 font-semibold text-accent">{goal.note || goal.photo ? "Change the note or photo" : "Add a note or photo"}</summary>
+        <ActionForm key={`${goal.note}${goal.photo}`} action={updateProof} className="mt-2 grid gap-3">
+          {ids}
+          <ProofFields isPrivate={goal.isPrivate} note={goal.note} hasPhoto={!!goal.photo} />
+          <button className="btn justify-self-start">Save</button>
+        </ActionForm>
+      </details>
       <details>
         <summary className="py-2 font-semibold text-accent">Not done after all?</summary>
         <ActionForm key="undo" action={undoGoal} className="mt-2 grid gap-3">
           {ids}
-          <p>This removes the date and the note. You can mark the goal as done again later, with a new date.</p>
+          <p>This removes the date, the note and the photo. You can mark the goal as done again later, with a new date.</p>
           <button className="btn btn-quiet justify-self-start">Undo this goal</button>
         </ActionForm>
       </details>
+      </>
     );
   if (goal.hasPendingEdit)
     return (
@@ -83,14 +118,41 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
     );
   return (
     <>
+      {goal.target && (
+        <ActionForm key="progress" action={setProgress} className="grid gap-3">
+          {ids}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid w-32 gap-1.5 font-medium">
+              So far
+              <input key={goal.progress} className="field font-normal" name="progress" type="number" inputMode="numeric" min={0} max={MAX_TARGET} defaultValue={goal.progress} />
+            </label>
+            <button className="btn btn-quiet">Save</button>
+            <button className="btn btn-quiet" name="next" value={goal.progress + 1}>Add 1</button>
+          </div>
+          {goal.progress >= goal.target && (
+            <p className="font-semibold text-good">You have reached your target. Mark the goal as done when you are ready.</p>
+          )}
+        </ActionForm>
+      )}
       <ActionForm key="complete" action={completeGoal} className="grid gap-3">
         {ids}
-        <label className="grid gap-1.5 font-medium">
-          {goal.isPrivate ? "Note only you can see (optional)" : "Note for your friends (optional)"}
-          <textarea className="field font-normal" name="note" rows={2} maxLength={MAX_NOTE_LENGTH} />
-        </label>
+        <ProofFields isPrivate={goal.isPrivate} />
         <button className="btn justify-self-start">Mark as done</button>
       </ActionForm>
+      {!goal.target && (
+        <details>
+          <summary className="py-2 font-semibold text-accent">Count your progress</summary>
+          <ActionForm action={addCounter} className="mt-2 grid gap-3">
+            {ids}
+            <label className="grid gap-1.5 font-medium">
+              What number are you counting to?
+              <input className="field font-normal" name="target" type="number" inputMode="numeric" required min={1} max={MAX_TARGET} />
+            </label>
+            <p className="text-soft">Changing this number later needs approval from your group.</p>
+            <button className="btn btn-quiet justify-self-start">Add counter</button>
+          </ActionForm>
+        </details>
+      )}
       <details>
         <summary className="py-2 font-semibold text-accent">Ask to change this goal</summary>
         <ActionForm action={requestEdit} className="mt-2 grid gap-3">

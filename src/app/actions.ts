@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { endOfDayInIndia } from "@/lib/dates";
 import type { DraftGoal } from "@/lib/game/card";
+import { removeUnusedProof, uploadProof } from "@/lib/proof";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 
@@ -84,18 +85,56 @@ export async function lockCard(group: string): Promise<Result> {
   redirect(`/g/${group}/card`);
 }
 
-export async function completeGoal(_: Result, form: FormData): Promise<Result> {
-  const { error } = await change("complete_goal", {
-    p_goal: String(form.get("goal") ?? ""),
+/** Saves the note and photo of a goal, then deletes photos it no longer uses. */
+async function saveProof(name: "complete_goal" | "update_proof", form: FormData): Promise<Result> {
+  const group = String(form.get("group") ?? "");
+  const goal = String(form.get("goal") ?? "");
+  const photo = await uploadProof(group, goal, form.get("photo"));
+  if (photo.error) return { error: photo.error };
+  const { error } = await change(name, {
+    p_goal: goal,
     // Forms send line breaks as two characters, but the field's limit counts one.
     p_note: String(form.get("note") ?? "").replaceAll("\r\n", "\n"),
+    p_photo: photo.path,
   });
+  if (photo.path) await removeUnusedProof(group, goal);
+  revalidatePath(`/g/${group}`, "layout");
+  return fail(error);
+}
+
+export async function completeGoal(_: Result, form: FormData): Promise<Result> {
+  return saveProof("complete_goal", form);
+}
+
+export async function updateProof(_: Result, form: FormData): Promise<Result> {
+  return saveProof("update_proof", form);
+}
+
+export async function undoGoal(_: Result, form: FormData): Promise<Result> {
+  const group = String(form.get("group") ?? "");
+  const goal = String(form.get("goal") ?? "");
+  const { error } = await change("undo_goal", { p_goal: goal });
+  if (!error) await removeUnusedProof(group, goal);
+  revalidatePath(`/g/${group}`, "layout");
+  return fail(error);
+}
+
+const wholeNumber = (value: FormDataEntryValue | null) =>
+  /^\d{1,7}$/.test(String(value ?? "").trim()) ? Number(value) : null;
+
+/** The +1 button sends "next". Otherwise the typed number is used. */
+export async function setProgress(_: Result, form: FormData): Promise<Result> {
+  const progress = wholeNumber(form.get("next") ?? form.get("progress"));
+  if (progress === null) return { error: "Use a whole number." };
+  const { error } = await change("set_progress", { p_goal: String(form.get("goal") ?? ""), p_progress: progress });
   revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
   return fail(error);
 }
 
-export async function undoGoal(_: Result, form: FormData): Promise<Result> {
-  const { error } = await change("undo_goal", { p_goal: String(form.get("goal") ?? "") });
+export async function addCounter(_: Result, form: FormData): Promise<Result> {
+  const target = wholeNumber(form.get("target"));
+  if (target === null) return { error: "Use a whole number." };
+  const { error } = await change("add_counter", { p_goal: String(form.get("goal") ?? ""), p_target: target });
   revalidatePath(`/g/${String(form.get("group") ?? "")}`, "layout");
   return fail(error);
 }
