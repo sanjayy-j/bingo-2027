@@ -5,12 +5,15 @@ import { Ball } from "@/components/ball";
 import { Shell } from "@/components/shell";
 import { Split } from "@/components/split";
 import { type EditRequest, getGroup, getRequests } from "@/lib/data";
+import { type Counter, describeCounter } from "@/lib/game/counter";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Edits to locked cards" };
 
-const withTarget = (text: string | null, target: number | null) =>
-  target ? `${text} (target ${target.toLocaleString("en-IN")})` : text;
+function withCounter(text: string | null, counter: Counter) {
+  const words = describeCounter(counter);
+  return words ? `${text} (${words})` : text;
+}
 
 function progress(r: EditRequest, isOver: boolean) {
   if (r.status === "approved") return "Approved by everyone";
@@ -42,8 +45,8 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
               <p>This is a private goal, so ask {r.playerName} what they want to change.</p>
             ) : (
               <dl className="grid gap-2 [overflow-wrap:anywhere]">
-                <div><dt className="text-sm text-soft">Before</dt><dd className="text-soft line-through">{withTarget(r.oldText, r.oldTarget)}</dd></div>
-                <div><dt className="text-sm text-soft">After</dt><dd className="font-display text-xl leading-tight font-bold">{withTarget(r.newText, r.newTarget)}</dd></div>
+                <div><dt className="text-sm text-soft">Before</dt><dd className="text-soft line-through">{withCounter(r.oldText, { target: r.oldTarget, times: r.oldTimes, per: r.oldPer })}</dd></div>
+                <div><dt className="text-sm text-soft">After</dt><dd className="font-display text-xl leading-tight font-bold">{withCounter(r.newText, { target: r.newTarget, times: r.newTimes, per: r.newPer })}</dd></div>
               </dl>
             )}
             {r.status === "pending" && !group.isOver && (

@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import type { Difficulty } from "./game/card";
+import type { Counter } from "./game/counter";
 import { createClient } from "./supabase/server";
 
 export type CardStatus = "none" | "draft" | "locked";
@@ -21,12 +22,11 @@ export type GroupOverview = {
   members: { id: string; displayName: string; isMe: boolean; cardStatus: CardStatus }[];
 };
 
-export type SavedGoal = {
+export type SavedGoal = Counter & {
   id: string;
   text: string;
   difficulty: Difficulty;
   position: number;
-  target: number | null;
   isPrivate: boolean;
   hasPendingEdit: boolean;
 };
@@ -42,14 +42,16 @@ export type MyCard = {
 };
 
 /** A goal on a locked card. The words are missing if it is a friend's private goal. */
-export type PlayedGoal = {
+export type PlayedGoal = Counter & {
   id: string;
   text: string | null;
   difficulty: Difficulty;
   position: number;
-  target: number | null;
   isPrivate: boolean;
+  /** On a repeating counter, how many weeks or months have reached the number of times. */
   progress: number;
+  /** This week or month, and the one before it if the game had started. */
+  periods: { startsOn: string; count: number }[] | null;
   completedAt: string | null;
   note: string | null;
   /** Where the photo is stored. Open it at /proof/<photo>. */
@@ -107,6 +109,10 @@ export type EditRequest = {
   newText: string | null;
   oldTarget: number | null;
   newTarget: number | null;
+  oldTimes: number | null;
+  newTimes: number | null;
+  oldPer: Counter["per"];
+  newPer: Counter["per"];
   approvals: number;
   needed: number;
   myVote: boolean | null;

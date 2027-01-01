@@ -19,7 +19,7 @@ Live site: https://bingo-2027-pearl.vercel.app
 - Locking, once all 25 squares are filled
 - Edits to a locked card, once every other player approves
 - Marking goals as done with an optional note and proof photo, and undoing them
-- Progress counters, such as 118 of 300
+- Progress counters, such as 118 of 300, or 4 times a week for 13 weeks
 - Challenges: a goal keeps counting unless more than half of the other players reject it
 - An activity feed with emoji reactions, and open pages that update within about 10 seconds
 - A leaderboard that ranks finished lines, then points, then who got there first

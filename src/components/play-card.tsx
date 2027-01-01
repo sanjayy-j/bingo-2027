@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { addCounter, challengeGoal, completeGoal, requestEdit, setProgress, undoGoal, updateProof } from "@/app/actions";
+import { addCounter, challengeGoal, completeGoal, requestEdit, undoGoal, updateProof } from "@/app/actions";
 import type { PlayedGoal, PlayerCard } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
-import { MAX_GOAL_LENGTH, MAX_REASON_LENGTH, MAX_TARGET } from "@/lib/game/card";
+import { MAX_GOAL_LENGTH, MAX_REASON_LENGTH } from "@/lib/game/card";
 import { celebration, closestGoal, lineName } from "@/lib/game/lines";
 import { ActionForm } from "./action-form";
 import { COLOURS, Pips } from "./ball";
 import { FallingBalls } from "./celebration";
+import { CounterFields } from "./counter-fields";
 import { GoalBand } from "./goal-band";
 import { Pattern } from "./pattern";
+import { Progress, ProgressForm } from "./progress";
 import { ProofFields } from "./proof-fields";
 import { ProofPhoto } from "./proof-photo";
 import { Sheet } from "./sheet";
@@ -100,7 +102,7 @@ export function PlayCard({ groupId, card, children }: Props) {
             <span className="square-text">{goal.text ?? "Private"}</span>
             {goal.target && !goal.completedAt && (
               <span className="square-count">
-                <span className="sr-only">Progress: </span>{number(goal.progress)}/{number(goal.target)}
+                <span className="sr-only">Progress: </span>{number(goal.progress)}/{number(goal.target)}{goal.per && <span className="sr-only"> {goal.per}s</span>}
                 <span aria-hidden className="mt-1 block h-1 bg-rule">
                   <span className="block h-full bg-accent" style={{ width: `${Math.min(100, (goal.progress / goal.target) * 100)}%` }} />
                 </span>
@@ -123,7 +125,7 @@ export function PlayCard({ groupId, card, children }: Props) {
           <GoalBand difficulty={open.difficulty} className="-mx-5" detail={`Difficulty ${open.difficulty}, worth ${open.difficulty} ${open.difficulty === 1 ? "point" : "points"}`}>
             {open.text ?? "This goal is private."}
           </GoalBand>
-          {open.target && <Counter progress={open.progress} target={open.target} />}
+          <Progress goal={open} />
           {open.isPrivate && card.isMine && <p className="text-soft">Private. Your friends see only its difficulty and whether it is done.</p>}
           {open.completedAt && <p className="font-semibold text-good">Done on {formatDate(open.completedAt)}</p>}
           {open.note && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{open.note}</p>}
@@ -135,15 +137,6 @@ export function PlayCard({ groupId, card, children }: Props) {
           {!card.isMine && !card.isOver && open.completedAt && open.challenge !== "open" && <FriendOptions groupId={groupId} goal={open} />}
         </Sheet>
       )}
-    </div>
-  );
-}
-
-function Counter({ progress, target }: { progress: number; target: number }) {
-  return (
-    <div className="grid gap-1.5">
-      <p>{number(progress)} of {number(target)}</p>
-      <progress className="counter" value={Math.min(progress, target)} max={target} aria-label="Progress" />
     </div>
   );
 }
@@ -205,22 +198,7 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
     );
   return (
     <>
-      {goal.target && (
-        <ActionForm key="progress" action={setProgress} className="grid gap-3">
-          {ids}
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="grid w-32 gap-1.5 font-medium">
-              So far
-              <input key={goal.progress} className="field font-normal" name="progress" type="number" inputMode="numeric" min={0} max={MAX_TARGET} defaultValue={goal.progress} />
-            </label>
-            <button className="btn btn-quiet">Save</button>
-            <button className="btn btn-quiet" name="next" value={goal.progress + 1}>Add 1</button>
-          </div>
-          {goal.progress >= goal.target && (
-            <p className="font-semibold text-good">You have reached your target. Mark the goal as done when you are ready.</p>
-          )}
-        </ActionForm>
-      )}
+      {goal.target && <ProgressForm goal={goal} />}
       <ActionForm key="complete" action={completeGoal} className="grid gap-3">
         {ids}
         <ProofFields isPrivate={goal.isPrivate} />
@@ -231,11 +209,8 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
           <summary className="font-semibold">Count your progress</summary>
           <ActionForm action={addCounter} className="mt-2 grid gap-3">
             {ids}
-            <label className="grid gap-1.5 font-medium">
-              What number are you counting to?
-              <input className="field font-normal" name="target" type="number" inputMode="numeric" required min={1} max={MAX_TARGET} />
-            </label>
-            <p className="text-soft">Changing this number later needs approval from your group.</p>
+            <CounterFields />
+            <p className="text-soft">Changing this later needs approval from your group.</p>
             <button className="btn btn-quiet justify-self-start">Add counter</button>
           </ActionForm>
         </details>
@@ -248,10 +223,7 @@ function Changes({ groupId, goal }: { groupId: string; goal: PlayedGoal }) {
             New goal
             <textarea className="field font-normal" name="text" rows={3} required maxLength={MAX_GOAL_LENGTH} defaultValue={goal.text ?? ""} />
           </label>
-          <label className="grid gap-1.5 font-medium">
-            Target number (optional)
-            <input className="field font-normal" name="target" type="number" inputMode="numeric" min={1} max={MAX_TARGET} defaultValue={goal.target ?? ""} />
-          </label>
+          <CounterFields optional counter={goal} />
           <button className="btn btn-quiet justify-self-start">Send for approval</button>
         </ActionForm>
       </details>
