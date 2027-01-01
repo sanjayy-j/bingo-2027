@@ -11,9 +11,10 @@ export const metadata: Metadata = { title: "Edits to locked cards" };
 const withTarget = (text: string | null, target: number | null) =>
   target ? `${text} (target ${target.toLocaleString("en-IN")})` : text;
 
-function progress(r: EditRequest) {
+function progress(r: EditRequest, isOver: boolean) {
   if (r.status === "approved") return "Approved by everyone";
   if (r.status !== "pending") return r.status === "rejected" ? "Rejected" : "Cancelled";
+  if (isOver) return "Not settled in time";
   return `${r.approvals} of ${r.needed} approved`;
 }
 
@@ -34,7 +35,7 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
             <div className="flex items-center gap-2 font-semibold">
               <Ball difficulty={r.difficulty} />
               <span className="min-w-0 truncate">{r.isMine ? "Your goal" : r.playerName}</span>
-              <span className="ml-auto shrink-0 font-normal text-soft">{progress(r)}</span>
+              <span className="ml-auto shrink-0 font-normal text-soft">{progress(r, group.isOver)}</span>
             </div>
             {r.newText === null ? (
               <p>This is a private goal, so ask {r.playerName} what they want to change.</p>
@@ -44,7 +45,7 @@ export default async function RequestsPage({ params }: PageProps<"/g/[id]/reques
                 <div><dt className="text-sm text-soft">After</dt><dd className="font-semibold">{withTarget(r.newText, r.newTarget)}</dd></div>
               </dl>
             )}
-            {r.status === "pending" && (
+            {r.status === "pending" && !group.isOver && (
               r.myVote ? <p className="text-soft">You approved this. Waiting for the others.</p> : (
                 <ActionForm action={answerRequest} className="flex flex-wrap gap-2">
                   <input type="hidden" name="group" value={id} />

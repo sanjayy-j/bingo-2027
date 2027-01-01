@@ -14,6 +14,7 @@ export default async function EditCardPage({ params }: PageProps<"/g/[id]/card/e
   const { id } = await params;
   const card = await getMyCard(id);
   if (card.status === "locked") redirect(`/g/${id}/card`);
+  if (new Date(card.endsAt) < new Date()) redirect(`/g/${id}`);
   const { slots, leftOver } = fitToLayout(card.goals);
   return (
     <Shell back={{ href: `/g/${id}`, label: card.groupName }}>
