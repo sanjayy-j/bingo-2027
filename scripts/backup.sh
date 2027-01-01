@@ -15,9 +15,20 @@ if [ "$(printf %s "${BACKUP_PASSWORD:-}" | wc -m)" -lt 24 ]; then
   exit 1
 fi
 
+# Takes the address apart, so the password works as typed, whatever symbols it
+# has. Error messages would otherwise show pieces of it in the public log.
+pattern='^postgres(ql)?://([^:]+):(.+)@([^:@/]+):([0-9]+)/([^/?]+)$'
+if ! [[ "$DATABASE_URL" =~ $pattern ]]; then
+  echo "BACKUP_DATABASE_URL is not in the expected form. See Backups in the README." >&2
+  exit 1
+fi
+password=${BASH_REMATCH[3]//\\/\\\\}
+password=${password//\'/\\\'}
+connection="host=${BASH_REMATCH[4]} port=${BASH_REMATCH[5]} dbname=${BASH_REMATCH[6]} user=${BASH_REMATCH[2]} password='$password'"
+
 # PG_DUMP may be several words, such as a docker command.
 # shellcheck disable=SC2086
-${PG_DUMP:-pg_dump} "$DATABASE_URL" --data-only --no-owner \
+${PG_DUMP:-pg_dump} "$connection" --data-only --no-owner \
   --table 'auth.users' --table 'auth.identities' --table 'public.*' |
   gzip |
   gpg --batch --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback \
