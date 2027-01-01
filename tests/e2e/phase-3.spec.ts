@@ -33,7 +33,7 @@ test("a player counts progress and adds a photo that only the group can open", a
 
   // Ben can open it. Chen is not in the group, and visitors are not signed in.
   await ben.goto(groupUrl);
-  await ben.getByRole("link", { name: /Asha/ }).click();
+  await ben.getByRole("link", { name: /^Place \d+\s*Asha/ }).click();
   await ben.getByRole("button", { name: "Read 6 novels" }).click();
   await expect(ben.getByAltText("Proof photo for “Read 6 novels”")).toBeVisible();
   const opened = await ben.request.get(address);
@@ -69,7 +69,7 @@ test("friends challenge a goal and the group decides", async ({ browser }) => {
 
   async function challenge(goal: string, reason: string) {
     await ben.goto(groupUrl);
-    await ben.getByRole("link", { name: /Asha/ }).click();
+    await ben.getByRole("link", { name: /^Place \d+\s*Asha/ }).click();
     await ben.getByRole("button", { name: goal }).click();
     await ben.getByText("Challenge this goal").click();
     await ben.getByLabel("What do you want to ask?").fill(reason);
@@ -83,7 +83,6 @@ test("friends challenge a goal and the group decides", async ({ browser }) => {
   await expect(asha.getByRole("link", { name: "One of your goals has been challenged" })).toBeVisible();
   await chen.goto(groupUrl);
   await chen.getByRole("link", { name: "1 challenge needs your vote" }).click();
-  await shot(chen, "challenge");
   await chen.getByRole("button", { name: "Accept goal" }).click();
   await expect(chen.getByText("Accepted", { exact: true })).toBeVisible();
 
@@ -94,4 +93,28 @@ test("friends challenge a goal and the group decides", async ({ browser }) => {
   await expect(chen.getByText("Rejected", { exact: true })).toBeVisible();
   await asha.goto(`${groupUrl}/card`);
   await expect(asha.getByRole("status")).toHaveText("0 lines, 1 of 25 goals done");
+});
+
+test("a friend's open page updates by itself, and reactions show up", async ({ browser }) => {
+  const asha = await signIn(browser, "Asha");
+  const groupUrl = await createGroup(asha, "Live wires");
+  const ben = await joinAs(browser, "Ben", asha);
+  await lockSampleCard(asha);
+  await expect(ben.getByText("locked a card")).toBeVisible({ timeout: 20_000 });
+
+  await asha.getByRole("button", { name: "Send a postcard" }).click();
+  await asha.getByLabel("Note for your friends").fill("Posted from the hills");
+  await asha.getByRole("button", { name: "Mark as done" }).click();
+  await expect(ben.getByText("finished “Send a postcard”")).toBeVisible({ timeout: 20_000 });
+  await expect(ben.getByText("1 goal done, 1 point")).toBeVisible();
+
+  await ben.getByRole("link", { name: "See all activity" }).click();
+  await expect(ben.getByText("Posted from the hills")).toBeVisible();
+  const fire = ben.getByRole("button", { name: "Fire" });
+  await fire.click();
+  await expect(fire).toHaveAttribute("aria-pressed", "true");
+  await shot(ben, "activity");
+  await asha.goto(`${groupUrl}/activity`);
+  await expect(asha.getByRole("button", { name: "Fire, 1" })).toHaveAttribute("aria-pressed", "false");
+  expect(await asha.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
