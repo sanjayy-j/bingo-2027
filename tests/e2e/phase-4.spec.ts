@@ -65,7 +65,7 @@ test("the results page opens when the game ends, and cards become read-only", as
 
   await ben.request.post("http://localhost:54329/demo/end-games");
   // An open page notices by itself.
-  await ben.getByRole("link", { name: "See the final results" }).click({ timeout: 20_000 });
+  await ben.getByRole("link", { name: "See the final results" }).click({ timeout: 45_000 });
   await expect(ben.getByRole("heading", { name: "Asha wins!" })).toBeVisible();
   await expect(ben.getByText("With 1 line and 13 points.")).toBeVisible();
   await expect(ben.getByText(/^Asha finished row 1/)).toBeVisible();

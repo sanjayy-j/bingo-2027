@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-const EVERY = 10_000;
+/** Often enough for a year-long game, and slow enough for a free hosting plan. */
+const EVERY = 30_000;
 
 /** Reloads the page's data when something in the group changes. Pauses in the background. */
 export function LiveUpdates({ groupId, version }: { groupId: string; version: string }) {
