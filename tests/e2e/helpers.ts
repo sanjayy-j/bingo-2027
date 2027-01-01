@@ -32,3 +32,16 @@ export async function lockSampleCard(page: Page) {
   await page.getByRole("dialog").getByRole("button", { name: "Lock card" }).click();
   await expect(page.getByRole("heading", { name: "Your card", exact: true })).toBeVisible();
 }
+
+/** Signs another player in with the group's invite link. The host must be on the group's page. */
+export async function joinAs(browser: Browser, name: string, host: Page): Promise<Page> {
+  await host.evaluate(() => Object.defineProperty(navigator, "share", {
+    value: async (data: { url: string }) => { document.title = data.url; },
+  }));
+  await host.getByRole("button", { name: "Share invite link" }).click();
+  await expect(host).toHaveTitle(/\/join\//);
+  const page = await signIn(browser, name, new URL(await host.title()).pathname);
+  await page.getByRole("button", { name: "Join group" }).click();
+  await expect(page.getByRole("heading", { name: "Leaderboard" })).toBeVisible();
+  return page;
+}

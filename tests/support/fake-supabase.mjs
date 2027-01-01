@@ -38,15 +38,53 @@ export async function startFakeSupabase(port) {
     return JSON.parse(Buffer.from(body, "base64url")).sub;
   }
 
+  // Photos stay in memory. The real policies decide who can add, see and delete them.
+  const photos = new Map();
+  const links = new Map();
+  async function storage(request, response, json, path, body, raw) {
+    const player = playerFrom(request);
+    const see = async (name) =>
+      (await db.as(player, "select name from storage.objects where name = $1", [name])).length > 0;
+
+    if (request.method === "GET" && path.startsWith("sign/proofs/")) {
+      const photo = photos.get(links.get(new URL(request.url, "http://localhost").searchParams.get("token")));
+      if (!photo) return json(400, { message: "Link expired" });
+      response.writeHead(200, { "content-type": "image/jpeg" });
+      return response.end(photo);
+    }
+    if (path.startsWith("sign/proofs/")) {
+      const name = path.slice(12);
+      if (!(await see(name))) return json(400, { statusCode: "404", message: "Object not found" });
+      const token = randomUUID();
+      links.set(token, name);
+      return json(200, { signedURL: `/object/sign/proofs/${name}?token=${token}` });
+    }
+    if (path === "list/proofs") {
+      const rows = await db.as(player, "select name from storage.objects where name like $1", [`${body.prefix}/%`]);
+      return json(200, rows.map((row) => ({ name: row.name.split("/").pop() })));
+    }
+    if (request.method === "DELETE") {
+      const rows = await db.as(player, "delete from storage.objects where name = any ($1) returning name", [body.prefixes]);
+      for (const { name } of rows) photos.delete(name);
+      return json(200, rows);
+    }
+    const name = path.replace(/^proofs\//, "");
+    await db.as(player, "insert into storage.objects (bucket_id, name) values ('proofs', $1)", [name]);
+    photos.set(name, raw);
+    return json(200, { Key: path, Id: randomUUID() });
+  }
+
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, `http://localhost:${port}`);
     const json = (status, value) => {
       response.writeHead(status, { "content-type": "application/json" });
       response.end(JSON.stringify(value ?? null));
     };
-    let raw = "";
-    for await (const chunk of request) raw += chunk;
-    const body = raw ? JSON.parse(raw) : {};
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
+    const isJson = request.headers["content-type"]?.startsWith("application/json");
+    const body = isJson && raw.length ? JSON.parse(raw.toString()) : {};
 
     if (url.pathname === "/auth/v1/authorize") {
       const back = new URL(url.searchParams.get("redirect_to"));
@@ -69,6 +107,14 @@ export async function startFakeSupabase(port) {
       return id ? json(200, userOf(id)) : json(401, { error_code: "bad_jwt", msg: "Sign in again" });
     }
     if (url.pathname === "/auth/v1/logout") return response.writeHead(204).end();
+
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      try {
+        return await storage(request, response, json, url.pathname.slice(19), body, raw);
+      } catch (error) {
+        return json(400, { statusCode: "403", error: "Unauthorized", message: error.message });
+      }
+    }
 
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (!rpc) return json(404, { message: "Not part of the demo" });

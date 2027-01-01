@@ -44,8 +44,11 @@ export type PlayedGoal = {
   position: number;
   target: number | null;
   isPrivate: boolean;
+  progress: number;
   completedAt: string | null;
   note: string | null;
+  /** Where the photo is stored. Open it at /proof/<photo>. */
+  photo: string | null;
   hasPendingEdit: boolean;
 };
 

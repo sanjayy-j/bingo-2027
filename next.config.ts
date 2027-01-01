@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Every page depends on who is signed in, so nothing is cached between players.
   agentRules: false,
   poweredByHeader: false,
+  // Proof photos pass through a form. Vercel allows up to 4.5 MB for a request.
+  experimental: { serverActions: { bodySizeLimit: "4.4mb" } },
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
