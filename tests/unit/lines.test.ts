@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { celebration, lineName, closestGoal } from "@/lib/game/lines";
+import { celebration, closestGoal, lineName, lineSquares } from "@/lib/game/lines";
 
 describe("line names", () => {
   it("follow the database's order", () => {
@@ -11,6 +11,12 @@ describe("line names", () => {
     expect(celebration([2, 7, 10], 5)).toBe("3 lines at once!");
     expect(celebration([11], 12)).toBe("Full card! All 12 lines are done.");
   });
+});
+
+it("line squares follow the database's order", () => {
+  expect([0, 4, 5, 9, 10, 11].map(lineSquares)).toEqual([
+    [0, 1, 2, 3, 4], [20, 21, 22, 23, 24], [0, 5, 10, 15, 20], [4, 9, 14, 19, 24], [0, 6, 12, 18, 24], [4, 8, 12, 16, 20],
+  ]);
 });
 
 describe("the goal that would finish a line", () => {
